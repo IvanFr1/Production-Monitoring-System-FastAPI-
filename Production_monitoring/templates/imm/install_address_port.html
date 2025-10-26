@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Установить адрес и порт для ТПА{% endblock %}
+
+{% block content %}
+<h2>Установка адреса и порта для ТПА</h2>
+
+<a href="/imm/">← Назад к списку ТПА</a>
+
+{% if error_message %}
+<p style="color:red; font-weight:bold;">⚠ {{ error_message }}</p>
+{% endif %}
+
+{% if imms %}
+<table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Номер</th>
+            <th>Название</th>
+            <th>IP-адрес прессформы</th>
+            <th>Порт прессформы</th>
+            <th>Действие</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for imm in imms %}
+        <tr>
+            <td>{{ imm.number_imm }}</td>
+            <td>{{ imm.name }}</td>
+            <td>
+                <form method="post" action="/imm/{{ imm.id }}/set_address_port/">
+                    <input type="text" name="mould_ip_address" value="{{ imm.mould_ip_address or '' }}" required>
+            </td>
+            <td>
+                    <input type="number" name="mould_port" value="{{ imm.mould_port or '' }}" required>
+            </td>
+            <td>
+                    <button type="submit">Сохранить</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>ТПА пока нет в базе.</p>
+{% endif %}
+{% endblock %}

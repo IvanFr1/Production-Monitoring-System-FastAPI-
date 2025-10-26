@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Редактировать Загрузчик{% endblock %}
+
+{% block content %}
+<h2>Редактировать Загрузчик {{ loader.id }}</h2>
+
+<!-- Блок сообщений об ошибках/успехе -->
+{% if error_message %}
+    <p style="color: red;">{{ error_message }}</p>
+{% endif %}
+{% if success_message %}
+    <p style="color: green;">{{ success_message }}</p>
+{% endif %}
+
+<form method="post">
+    <table border="1" cellpadding="5" cellspacing="0">
+        <thead>
+            <tr>
+                <th>Название</th>
+                <th>Тип</th>
+                <th>Добавка</th>
+                <th>Краситель</th>
+                <th>Процент ввода красителя</th>
+                <th>Процент ввода добавки</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" name="name" value="{{ loader.name }}" required></td>
+                <td>
+                    <select name="type_loader" required>
+                        <option value="Гравиметрический" {% if loader.type_loader == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
+                        <option value="Волюметрический" {% if loader.type_loader == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
+                    </select>
+                </td>
+                <td><input type="text" name="additive" value="{{ loader.additive }}" required></td>
+                <td><input type="text" name="color" value="{{ loader.color }}" required></td>
+                <td><input type="number" name="color_percent" value="{{ loader.color_percent }}" required></td>
+                <td><input type="number" name="additive_percent" value="{{ loader.additive_percent }}" required></td>
+            </tr>
+        </tbody>
+    </table>
+    <br>
+    <button type="submit">Сохранить</button>
+    <a href="/loaders/">Назад</a>
+</form>
+
+<hr>
+
+<form method="post" action="/loaders/{{ loader.id }}/delete/" onsubmit="return confirm('Вы уверены, что хотите удалить этот Загрузчик?');">
+    <button type="submit" style="color: red;">Удалить</button>
+</form>
+{% endblock %}
