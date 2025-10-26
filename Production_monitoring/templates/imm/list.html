@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Список ТПА{% endblock %}
+
+{% block content %}
+<h2>Список ТПА</h2>
+
+<ul>
+    <li><a href="/">← Главная</a></li>
+    <li><a href="/imm/create/">Добавить новый ТПА</a></li>
+    <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
+    <li><a href="/imm/install_address_port_loader">Установить адрес и порт для Загрузчика</a></li>
+    <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
+    <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
+</ul>
+
+<!-- Фильтры -->
+<form method="get" action="/imm/">
+    Название: <input type="text" name="name" value="{{ request.query_params.get('name','') }}">
+    
+    Тип: 
+    <select name="type_imm">
+        <option value="">Все</option>
+        <option value="Гидравлическая" {% if request.query_params.get('type_imm') == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
+        <option value="Электрическая" {% if request.query_params.get('type_imm') == 'Электрическая' %}selected{% endif %}>Электрическая</option>
+        <option value="Гибрид" {% if request.query_params.get('type_imm') == 'Гибрид' %}selected{% endif %}>Гибрид</option>
+    </select>
+
+    Тоннаж:
+    <select name="tonnage_imm">
+        <option value="">Все</option>
+        {% for ton in tonnage_options %}
+            <option value="{{ ton }}" {% if request.query_params.get('tonnage_imm') == ton|string %}selected{% endif %}>{{ ton }}</option>
+        {% endfor %}
+    </select>
+
+    Год выпуска:
+    <select name="manufacture_year_imm">
+        <option value="">Все</option>
+        {% for year in year_options %}
+            <option value="{{ year }}" {% if request.query_params.get('manufacture_year_imm') == year|string %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">Применить</button>
+</form>
+
+<h3>Статистика</h3>
+<p>Всего ТПА: {{ total_count }}</p>
+
+<p>По типам:</p>
+<ul>
+    {% for type, count in type_stats %}
+        <li>{{ type }}: {{ count }}</li>
+    {% endfor %}
+</ul>
+
+<p>По тоннажу:</p>
+<ul>
+    {% for tonnage, count in tonnage_stats %}
+        <li>{{ tonnage }} т: {{ count }}</li>
+    {% endfor %}
+</ul>
+
+
+<!-- Таблица -->
+{% if imms %}
+<table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Номер</th>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Тоннаж</th>
+            <th>Год выпуска</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for imm in imms %}
+        <tr>
+            <td><a href="/imm/{{ imm.id }}/update/">{{ imm.number_imm }}</a></td>
+            <td>{{ imm.name }}</td>
+            <td>{{ imm.type_imm }}</td>
+            <td>{{ imm.tonnage_imm }}</td>
+            <td>{{ imm.manufacture_year_imm }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>ТПА пока нет в базе.</p>
+{% endif %}
+
+{% endblock %}

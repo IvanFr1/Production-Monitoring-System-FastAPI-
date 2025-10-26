@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Список Загрузчиков{% endblock %}
+
+{% block content %}
+<h2>Список Загрузчиков</h2>
+
+<ul>
+    <li><a href="/">← Главная</a></li>
+    <li><a href="/loaders/create/">Добавить новый Загрузчик</a></li>
+</ul>
+
+<!-- Фильтры -->
+<form method="get" action="/loaders/">
+    Название: <input type="text" name="name" value="{{ request.query_params.get('name','') }}">
+    
+    Тип: 
+    <select name="type_loader">
+        <option value="">Все</option>
+        <option value="Гравиметрический" {% if request.query_params.get('type_loader') == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
+        <option value="Волюметрический" {% if request.query_params.get('type_loader') == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
+    </select>
+
+    Добавка:
+    <select name="additive">
+        <option value="">Все</option>
+        {% for addit in additive_options %}
+            <option value="{{ addit }}" {% if request.query_params.get('additive') == addit|string %}selected{% endif %}>{{ addit }}</option>
+        {% endfor %}
+    </select>
+
+    Краситель:
+    <select name="color">
+        <option value="">Все</option>
+        {% for col_r in color_options %}
+            <option value="{{ col_r }}" {% if request.query_params.get('color') == col_r|string %}selected{% endif %}>{{ col_r }}</option>
+        {% endfor %}
+    </select>
+
+    Добавка:
+    <select name="additive">
+        <option value="">Все</option>
+        {% for addit_v in additive_options %}
+            <option value="{{ addit_v }}" {% if request.query_params.get('additive_options') == addit_v|string %}selected{% endif %}>{{ addit_v }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">Применить</button>
+</form>
+
+<h3>Статистика</h3>
+<p>Всего Загрузчиков: {{ total_count }}</p>
+
+<p>По типам:</p>
+<ul>
+    {% for type, count in type_stats %}
+        <li>{{ type }}: {{ count }}</li>
+    {% endfor %}
+</ul>
+
+<p>По добавкам:</p>
+<ul>
+    {% for addit, count in additive_stats %}
+        <li>{{ addit }} : {{ count }}</li>
+    {% endfor %}
+</ul>
+
+<p>По красителю:</p>
+<ul>
+    {% for color_t, count in color_stats %}
+        <li>{{ color_t }} т: {{ count }}</li>
+    {% endfor %}
+</ul>
+
+
+<!-- Таблица -->
+{% if loaders %}
+<table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Номер</th>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Добавка</th>
+            <th>Краситель</th>
+            <th>Процент ввода красителя</th>
+            <th>Процент ввода добавки</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for loader in loaders %}
+        <tr>
+            <td><a href="/loaders/{{ loader.id }}/update/">{{ loader.id }}</a></td>
+            <td>{{ loader.name }}</td>
+            <td>{{ loader.type_loader }}</td>
+            <td>{{ loader.additive }}</td>
+            <td>{{ loader.color }}</td>
+            <td>{{ loader.color_percent }}</td>
+            <td>{{ loader.additive_percent }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Загрузчиков пока нет в базе.</p>
+{% endif %}
+
+{% endblock %}

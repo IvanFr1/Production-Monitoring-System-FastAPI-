@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Добавить Загрузчик{% endblock %}
+
+{% block content %}
+<h2>Добавить новый Загрузчик</h2>
+
+<a href="/loaders/">← Назад к списку Загрузчиков</a>
+
+<!-- Блок сообщений об ошибках/успехе -->
+{% if error_message %}
+    <p style="color: red;">{{ error_message }}</p>
+{% endif %}
+{% if success_message %}
+    <p style="color: green;">{{ success_message }}</p>
+{% endif %}
+
+<form action="/loaders/create/" method="post">
+    <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
+    <p>
+        <label>Тип:<br>
+            <select name="type_loader" required>
+                <option value="Гравиметрический" {% if type_loader == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
+                <option value="Волюметрический" {% if type_loader == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
+            </select>
+        </label>
+    </p>
+    <p><label>Добавка:<br><input type="text" name="additive" value="{{ additive | default('') }}" required></label></p>
+    <p><label>Краситель:<br><input type="text" name="color" value="{{ color | default('') }}" required></label></p>
+    <p><label>Процент ввода красителя:<br><input type="number" name="color_percent" value="{{ color_percent | default(0) }}" required></label></p>
+    <p><label>Процент ввода добавки:<br><input type="number" name="additive_percent" value="{{ additive_percent | default(0) }}" required></label></p>
+    <p><button type="submit">Добавить Загрузчик</button></p>
+</form>
+{% endblock %}

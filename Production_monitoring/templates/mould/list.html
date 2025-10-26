@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Список Прессформ{% endblock %}
+
+{% block content %}
+<h2>Список Прессформ</h2>
+
+<ul>
+    <li><a href="/">← Главная</a></li>
+    <li><a href="/mould/create/">Добавить новую Прессформу</a></li>    
+</ul>
+
+<form method="get" action="/mould/">
+    Название: <input type="text" name="name" value="{{ request.query_params.get('name', '') }}">
+
+    Собственник:
+    <select name="owner">
+        <option value="">Все</option>
+        {% for own, _ in owner_stats %}
+            <option value="{{ own }}" {% if request.query_params.get('owner') == own %}selected{% endif %}>{{ own }}</option>
+        {% endfor %}
+    </select>
+
+    Год выпуска:
+    <select name="manufacture_year">
+        <option value="">Все</option>
+        {% for year in year_options %}
+            <option value="{{ year }}" {% if request.query_params.get('manufacture_year') == year|string %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+    </select>
+
+    Производитель прессформ:
+    <select name="moldmaker">
+        <option value="">Все</option>
+        {% for moldm in moldmaker_options %}
+            <option value="{{ moldm }}" {% if request.query_params.get('moldmaker', '') == moldm %}selected{% endif %}>{{ moldm }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">Применить</button>
+</form>
+
+<h3>Статистика</h3>
+<p>Всего Прессформ: {{ total_count }}</p>
+<p>По собственникам:</p>
+<ul>
+    {% for own, count in owner_stats %}
+        <li>{{ own }}: {{ count }}</li>
+    {% endfor %}
+</ul>
+
+{% if molds %}
+<table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+        <tr>
+            <th>id</th>
+            <th>Номер</th>
+            <th>Название</th>
+            <th>Собственник</th>
+            <th>Производитель</th>
+            <th>Год производства</th>
+            <th>Номинальное количество гнезд</th>
+            <th>Номинальное время цикла</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for mold in molds %}
+        <tr>
+            <td><a href="/mould/{{ mold.id }}/update/">{{ mold.id }}</a></td>
+            <td>{{ mold.number }}</td>
+            <td>{{ mold.name }}</td>
+            <td>{{ mold.owner }}</td>
+            <td>{{ mold.moldmaker }}</td>
+            <td>{{ mold.manufacture_year }}</td>
+            <td>{{ mold.nominal_cavities }}</td>
+            <td>{{ mold.nominal_cycle_time }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Прессформ пока нет в базе.</p>
+{% endif %}
+{% endblock %}

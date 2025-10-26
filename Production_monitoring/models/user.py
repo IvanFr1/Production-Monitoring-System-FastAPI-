@@ -1,8 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime, Enum, Boolean
 from sqlalchemy.sql import func
-from ..security import get_password_hash, verify_password
+from Production_monitoring.security import get_password_hash, verify_password
 from typing import cast
-from Production_monitoring import Base
+from Production_monitoring.database import Base
 
 
 

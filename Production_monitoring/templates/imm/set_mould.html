@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Установка прессформы на {{ imm.name }}{% endblock %}
+
+{% block content %}
+<h2>Установка прессформы на {{ imm.name }}</h2>
+
+<ul>
+    <li><a href="/imm/install_molds">← Назад к списку</a></li>
+</ul>
+
+<form method="post" action="/imm/{{ imm.id }}/set_mould/">
+    <label for="mould_id">Выберите прессформу:</label><br>
+    <select name="mould_id" id="mould_id" required>
+        {% for mould in moulds %}
+            <option value="{{ mould.id }}"
+                {% if imm.mould and imm.mould.id == mould.id %}selected{% endif %}>
+                {{ mould.name }} — {{ mould.owner }} ({{ mould.moldmaker }})
+            </option>
+        {% endfor %}
+    </select>
+    <br><br>
+    <button type="submit">Установить</button>
+</form>
+{% endblock %}

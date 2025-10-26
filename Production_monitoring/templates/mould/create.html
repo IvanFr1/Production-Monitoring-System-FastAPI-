@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Добавить ТПА{% endblock %}
+
+{% block content %}
+<h2>Добавить новую Прессформу</h2>
+
+<a href="/mould/">← Назад к списку Прессформ</a>
+
+<!-- Блок сообщений об ошибках/успехе -->
+{% if error_message %}
+    <p style="color: red;">{{ error_message }}</p>
+{% endif %}
+{% if success_message %}
+    <p style="color: green;">{{ success_message }}</p>
+{% endif %}
+
+<form action="/mould/create/" method="post">
+    <p><label>Название Прессформы:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
+    <p><label>Номер Прессформы:<br><input type="text" name="number" value="{{ number | default('') }}" required></label></p>
+    <p>
+        <label>Собственник:<br>
+            <select name="owner" required>
+                <option value="Menshen" {% if owner == 'Menshen' %}selected{% endif %}>Menshen</option>
+                <option value="Lab Industries" {% if owner == 'Lab Industries' %}selected{% endif %}>Lab Industries</option>
+                <option value="Shtraus" {% if owner == 'Shtraus' %}selected{% endif %}>Shtraus</option>
+                <option value="Loreal" {% if owner == 'Loreal' %}selected{% endif %}>Loreal</option>
+                <option value="SJonson" {% if owner == 'SJonson' %}selected{% endif %}>SJonson</option>
+                <option value="Kudo" {% if owner == 'Kudo' %}selected{% endif %}>Kudo</option>
+            </select>
+        </label>
+    </p>
+    <p><label>Производитель:<br><input type="text" name="moldmaker" value="{{ moldmaker | default('') }}" required></label></p>
+    <p><label>Год выпуска:<br><input type="number" name="manufacture_year" value="{{ manufacture_year | default(0) }}" required></label></p>
+    <p><label>Номинальное количество гнезд:<br><input type="number" name="nominal_cavities" value="{{ nominal_cavities | default(0) }}" required></label></p>
+    <p><label>Номинальное время цикла:<br><input type="number" step="any" name="nominal_cycle_time" value="{{ nominal_cycle_time | default(0) }}" required></label></p>
+    <p><button type="submit">Добавить Прессформу</button></p>
+</form>
+{% endblock %}
