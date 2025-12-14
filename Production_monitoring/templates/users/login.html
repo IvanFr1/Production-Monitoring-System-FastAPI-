@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<h2>Вход в систему</h2>
+
+{% if error_message %}
+<p style="color: red">{{ error_message }}</p>
+{% endif %}
+
+<form method="post">
+    <label>Логин:</label>
+    <input type="text" name="username" required><br><br>
+    
+    <label>Пароль:</label>
+    <input type="password" name="password" required><br><br>
+    
+    <button type="submit">Войти</button>
+</form>
+{% endblock %}

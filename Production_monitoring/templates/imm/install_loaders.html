@@ -8,8 +8,11 @@
 <!-- Навигация -->
 <ul>
     <li><a href="/">← Главная</a></li>
-    <li><a href="/imm/create/">Добавить новый ТПА</a></li>
-    <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
+
+    {% if request.state.role in ["admin", "developer"] %}
+        <li><a href="/imm/create/">Добавить новый ТПА</a></li>
+        <li><a href="/imm/install_address_port_loader">Установить адрес и порт для Загрузчика</a></li>
+    {% endif %}
 </ul>
 
 <!-- Всплывающие уведомления -->
@@ -37,26 +40,35 @@
     <tr>
         <td>{{ imm.number_imm }}</td>
         <td>{{ imm.name }}</td>
+
         {% for i in range(3) %}
             <td>
-                {% if imm.loaders|length > i %}
-                    {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
-                    <form action="/imm/{{ imm.id }}/remove_loaders" method="post" style="display:inline;">
-                        <input type="hidden" name="loader_id" value="{{ imm.loaders[i].id }}">
-                        <button type="submit" style="color:red;">Снять</button>
-                    </form>
+                {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                    {% if imm.loaders|length > i %}
+                        {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
+                        <form action="/imm/{{ imm.id }}/remove_loaders" method="post" style="display:inline;">
+                            <input type="hidden" name="loader_id" value="{{ imm.loaders[i].id }}">
+                            <button type="submit" style="color:red;">Снять</button>
+                        </form>
+                    {% else %}
+                        <form action="/imm/{{ imm.id }}/install_loaders" method="post" style="display:inline;">
+                            <select name="loader_id" required>
+                                <option value="">Выберите загрузчик</option>
+                                {% for loader in loaders %}
+                                    {% if loader.imm_id is none %}
+                                        <option value="{{ loader.id }}">{{ loader.name }} (№{{ loader.id }})</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                            <button type="submit" style="color:green;">Установить</button>
+                        </form>
+                    {% endif %}
                 {% else %}
-                    <form action="/imm/{{ imm.id }}/install_loaders" method="post" style="display:inline;">
-                        <select name="loader_id" required>
-                            <option value="">Выберите загрузчик</option>
-                            {% for loader in loaders %}
-                                {% if loader.imm_id is none %}
-                                    <option value="{{ loader.id }}">{{ loader.name }} (№{{ loader.id }})</option>
-                                {% endif %}
-                            {% endfor %}
-                        </select>
-                        <button type="submit" style="color:green;">Установить</button>
-                    </form>
+                    {% if imm.loaders|length > i %}
+                        {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
+                    {% else %}
+                        -
+                    {% endif %}
                 {% endif %}
             </td>
         {% endfor %}

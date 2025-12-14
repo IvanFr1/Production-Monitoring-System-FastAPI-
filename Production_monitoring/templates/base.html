@@ -6,18 +6,30 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body>
-    <header>
-        <h1>Мониторинг производства Menshen</h1>
-    </header>
 
-    <main>
-        {% block content %}{% endblock %}
-    </main>
+<header style="display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:#f2f2f2;">
+    <h1 style="margin:0;">Мониторинг производства Menshen</h1>
 
-    <footer>
-        <p>&copy; 2025. Все права защищены</p>
-    </footer>
+    <nav>
+        {% if request.state.user %}
+            <span style="margin-right:15px;">
+                👤 {{ request.state.user }} ({{ request.state.role }})
+            </span>
+            <a href="/users/logout/">🚪 Выйти</a>
+        {% else %}
+            <a href="/users/login/">🔐 Войти</a>
+        {% endif %}
+    </nav>
+</header>
 
-    {% block scripts %}{% endblock %}
+<main style="padding:20px;">
+    {% block content %}{% endblock %}
+</main>
+
+<footer style="padding:10px 20px; background:#f2f2f2;">
+    <p>&copy; 2025. Все права защищены</p>
+</footer>
+
+{% block scripts %}{% endblock %}
 </body>
 </html>

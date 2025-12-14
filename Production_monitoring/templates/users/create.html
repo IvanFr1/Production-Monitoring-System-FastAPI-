@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Создать пользователя{% endblock %}
+
+{% block content %}
+<h2>Создать пользователя</h2>
+
+<ul>
+    <li><a href="/users/list">← К списку пользователей</a></li>
+</ul>
+
+{% if error_message %}
+<p style="color:red;">{{ error_message }}</p>
+{% endif %}
+
+<form method="post" action="/users/create/">
+    Имя: <input type="text" name="username" required value="{{ username|default('') }}"><br>
+    Пароль: <input type="password" name="password" required><br>
+    Роль:
+    <select name="role">
+        <option value="guest">guest</option>
+        <option value="shift_leader">shift_leader</option>
+        <option value="admin">admin</option>
+    </select><br>
+    <button type="submit">Создать</button>
+</form>
+{% endblock %}

@@ -1,4 +1,5 @@
 import os
+from Production_monitoring.utils.permissions import require_roles
 import ipaddress
 from fastapi import Request, Depends, Form, APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
@@ -29,6 +30,7 @@ def validate_ip_address(ip_str: str) -> bool:
 # Список ТПА
 # -------------------------------
 @router.get("/imm/")
+@require_roles("shift_leader", "admin", "developer")
 async def imm_list(request: Request, db: AsyncSession = Depends(get_db)):
     query = select(IMM)
 
@@ -83,11 +85,13 @@ async def imm_list(request: Request, db: AsyncSession = Depends(get_db)):
 # Создание ТПА
 # -------------------------------
 @router.get("/imm/create/")
+@require_roles("admin", "developer")
 async def imm_create_form(request: Request):
     return templates.TemplateResponse("imm/create.html", {"request": request})
 
 
 @router.post("/imm/create/")
+@require_roles("admin", "developer")
 async def imm_create(
     request: Request,
     number_imm: int = Form(...),
@@ -129,6 +133,7 @@ async def imm_create(
 # Редактирование ТПА
 # -------------------------------
 @router.get("/imm/{imm_id}/update/")
+@require_roles("admin", "developer")
 async def imm_update_form(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
@@ -138,6 +143,7 @@ async def imm_update_form(imm_id: int, request: Request, db: AsyncSession = Depe
 
 
 @router.post("/imm/{imm_id}/update/")
+@require_roles("admin", "developer")
 async def imm_update(
     imm_id: int,
     request: Request,
@@ -174,6 +180,7 @@ async def imm_update(
 # Установка и снятие прессформ
 # -------------------------------
 @router.get("/imm/install_molds")
+@require_roles("shift_leader", "admin", "developer")
 async def install_molds_list(request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(
         select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc())
@@ -188,6 +195,7 @@ async def install_molds_list(request: Request, db: AsyncSession = Depends(get_db
 
 
 @router.post("/imm/{imm_id}/install_mould")
+@require_roles("shift_leader", "admin", "developer")
 async def set_mould(
     request: Request,
     imm_id: int,
@@ -244,6 +252,7 @@ async def set_mould(
 
 
 @router.post("/imm/{imm_id}/remove_mould")
+@require_roles("shift_leader", "admin", "developer")
 async def remove_mould(
     request: Request,
     imm_id: int,
@@ -281,6 +290,7 @@ async def remove_mould(
 # Страница установки загрузчиков
 # -------------------------------
 @router.get("/imm/install_loaders")
+@require_roles("shift_leader", "admin", "developer")
 async def install_loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc()))
     imms = result.scalars().all()
@@ -298,6 +308,7 @@ async def install_loaders_list(request: Request, db: AsyncSession = Depends(get_
 # Установка загрузчика
 # -------------------------------
 @router.post("/imm/{imm_id}/install_loaders")
+@require_roles("shift_leader", "admin", "developer")
 async def install_loader(
     imm_id: int,
     loader_id: int = Form(...),
@@ -318,7 +329,7 @@ async def install_loader(
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
 
     # Проверка, что загрузчик не прикреплён к другому ТПА
-    if loader.imm_id is not None and loader.imm_id != imm.id:
+    if loader.imm_id is not None and loader.imm_id != imm.id: # type: ignore
         raise HTTPException(status_code=400, detail=f"Загрузчик '{loader.name}' уже установлен на другом ТПА.")
 
     # Устанавливаем загрузчик
@@ -333,6 +344,7 @@ async def install_loader(
 # Снятие загрузчика
 # -------------------------------
 @router.post("/imm/{imm_id}/remove_loaders")
+@require_roles("shift_leader", "admin", "developer")
 async def remove_loader(
     imm_id: int,
     loader_id: int = Form(...),
@@ -343,7 +355,7 @@ async def remove_loader(
     if not loader:
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
 
-    loader.imm_id = None
+    loader.imm_id = None # type: ignore
     await db.commit()
 
     # Редирект на страницу установки загрузчиков
@@ -354,6 +366,7 @@ async def remove_loader(
 # Установка адреса и порта для прессформы
 # -------------------------------
 @router.get("/imm/install_address_port")
+@require_roles("admin", "developer")
 async def install_address_port_list(request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
     imms = result.scalars().all()
@@ -364,6 +377,7 @@ async def install_address_port_list(request: Request, db: AsyncSession = Depends
 
 
 @router.post("/imm/{imm_id}/set_address_port/")
+@require_roles("admin", "developer")
 async def set_address_port(
     request: Request,
     imm_id: int,
@@ -405,6 +419,7 @@ async def set_address_port(
 # Установка адреса и порта для загрузчика
 # -------------------------------
 @router.get("/imm/install_address_port_loader")
+@require_roles("admin", "developer")
 async def install_address_port_loader(request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
     imms = result.scalars().all()
@@ -415,6 +430,7 @@ async def install_address_port_loader(request: Request, db: AsyncSession = Depen
 
 
 @router.post("/imm/{imm_id}/install_address_port_loader/")
+@require_roles("admin", "developer")
 async def set_address_port_loader(
     request: Request,
     imm_id: int,
@@ -455,6 +471,7 @@ async def set_address_port_loader(
 # Удаление ТПА
 # -------------------------------
 @router.get("/imm/{imm_id}/delete/")
+@require_roles("admin", "developer")
 async def imm_delete_form(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
