@@ -7,11 +7,17 @@
 
 <ul>
     <li><a href="/">← Главная</a></li>
-    <li><a href="/imm/create/">Добавить новый ТПА</a></li>
-    <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
-    <li><a href="/imm/install_address_port_loader">Установить адрес и порт для Загрузчика</a></li>
-    <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
-    <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
+
+    {% if request.state.role in ["admin", "developer"] %}
+        <li><a href="/imm/create/">Добавить новый ТПА</a></li>
+        <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
+        <li><a href="/imm/install_address_port_loader">Установить адрес и порт для Загрузчика</a></li>
+    {% endif %}
+
+    {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+        <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
+        <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
+    {% endif %}
 </ul>
 
 <!-- Фильтры -->
@@ -62,7 +68,6 @@
     {% endfor %}
 </ul>
 
-
 <!-- Таблица -->
 {% if imms %}
 <table border="1" cellpadding="5" cellspacing="0">
@@ -78,7 +83,13 @@
     <tbody>
         {% for imm in imms %}
         <tr>
-            <td><a href="/imm/{{ imm.id }}/update/">{{ imm.number_imm }}</a></td>
+            <td>
+                {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                    <a href="/imm/{{ imm.id }}/update/">{{ imm.number_imm }}</a>
+                {% else %}
+                    {{ imm.number_imm }}
+                {% endif %}
+            </td>
             <td>{{ imm.name }}</td>
             <td>{{ imm.type_imm }}</td>
             <td>{{ imm.tonnage_imm }}</td>

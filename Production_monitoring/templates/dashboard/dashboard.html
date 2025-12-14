@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Обзор производства{% endblock %}
+
+{% block content %}
+<h2>Обзор производства (Dashboard)</h2>
+
+<ul>
+    <li><a href="/">← Главная</a></li>
+    <li><a href="/imm/install_molds">Установить прессформу</a></li>
+    <li><a href="/imm/install_loaders">Установить загрузчики</a></li>
+</ul>
+
+<table border="1" cellpadding="5" cellspacing="0" width="100%">
+    <tr>
+        <th>№ ТПА</th>
+        <th>Имя</th>
+        <th>Прессформа</th>
+        <th>Загрузчики</th>
+    </tr>
+
+    {% for imm in imms %}
+    <tr>
+        <td>{{ imm.number_imm }}</td>
+        <td>{{ imm.name }}</td>
+
+        <td>
+            {% if imm.mould %}
+                {{ imm.mould.name }} (№{{ imm.mould.number }})
+            {% else %}
+                — не установлена —
+            {% endif %}
+        </td>
+
+        <td>
+            {% if imm.loaders %}
+                <ul>
+                {% for loader in imm.loaders %}
+                    <li>{{ loader.name }} (№{{ loader.id }})</li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                — нет —
+            {% endif %}
+        </td>
+
+    </tr>
+    {% endfor %}
+</table>
+
+
+{% endblock %}

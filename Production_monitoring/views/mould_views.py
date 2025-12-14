@@ -1,4 +1,5 @@
 import os
+from Production_monitoring.utils.permissions import require_roles
 from fastapi import Request, Depends, Form, APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
@@ -16,6 +17,7 @@ router = APIRouter()
 # Список прессформ с фильтрами
 # -------------------------------
 @router.get("/mould/")
+@require_roles("shift_leader", "admin", "developer")
 async def mould_list(request: Request, db: AsyncSession = Depends(get_db)):
     stmt = select(Mould)
 
@@ -62,10 +64,12 @@ async def mould_list(request: Request, db: AsyncSession = Depends(get_db)):
 # Форма создания прессформы
 # -------------------------------
 @router.get("/mould/create/")
+@require_roles("admin", "developer")
 async def mould_create_form(request: Request):
     return templates.TemplateResponse("mould/create.html", {"request": request})
 
 @router.post("/mould/create/")
+@require_roles("admin", "developer")
 async def mould_create(
     request: Request,
     name: str = Form(...),
@@ -112,6 +116,7 @@ async def mould_create(
 # Редактирование Прессформы
 # ------------------------
 @router.get("/mould/{mould_id}/update/")
+@require_roles("admin", "developer")
 async def mould_update_form(mould_id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
@@ -121,6 +126,7 @@ async def mould_update_form(mould_id: int, request: Request, db: AsyncSession = 
 
 
 @router.post("/mould/{mould_id}/update/")
+@require_roles("admin", "developer")
 async def mould_update(
     mould_id: int,
     request: Request,
@@ -161,6 +167,7 @@ async def mould_update(
 # Удаление Прессформы
 # -------------------------------
 @router.get("/mould/{mould_id}/delete/")
+@require_roles("admin", "developer")
 async def mould_delete_form(mould_id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
@@ -170,6 +177,7 @@ async def mould_delete_form(mould_id: int, request: Request, db: AsyncSession = 
 
 
 @router.post("/mould/{mould_id}/delete/")
+@require_roles("admin", "developer")
 async def mould_delete(mould_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()

@@ -3,13 +3,22 @@
 {% block title %}Главная{% endblock %}
 
 {% block content %}
-    <h2>Добро пожаловать в систему мониторинга производства</h2>
-    <p>Выберите раздел для работы:</p>
+<h2>Добро пожаловать в систему мониторинга производства</h2>
+<p>Выберите раздел для работы:</p>
 
-    <ul>
+<ul>
+    <!-- Все видят обзор производства -->
+    <li><a href="/dashboard/">Обзор производства</a></li>
+
+    {% if request.state.role in ['shift_leader', 'admin', 'developer'] %}
         <li><a href="/imm/">ТПА</a></li>
         <li><a href="/mould/">Прессформы</a></li>
         <li><a href="/loaders/">Загрузчики</a></li>
-        <li><a href="/users/">Пользователи</a></li>
-    </ul>
+    {% endif %}
+
+    <!-- Только разработчик -->
+    {% if request.state.role == 'developer' %}
+        <li><a href="/users/list">Пользователи</a></li>
+    {% endif %}
+</ul>
 {% endblock %}

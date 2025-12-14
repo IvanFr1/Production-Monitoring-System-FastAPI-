@@ -7,7 +7,13 @@
 
 <ul>
     <li><a href="/">← Главная</a></li>
-    <li><a href="/mould/create/">Добавить новую Прессформу</a></li>    
+    {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+        <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
+        <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
+    {% endif %}
+    {% if request.state.role in ["admin", "developer"] %}
+        <li><a href="/mould/create/">Добавить новую Прессформу</a></li>
+    {% endif %}
 </ul>
 
 <form method="get" action="/mould/">
@@ -66,7 +72,13 @@
     <tbody>
         {% for mold in molds %}
         <tr>
-            <td><a href="/mould/{{ mold.id }}/update/">{{ mold.id }}</a></td>
+            <td>
+                {% if request.state.role in ["admin", "developer"] %}
+                    <a href="/mould/{{ mold.id }}/update/">{{ mold.id }}</a>
+                {% else %}
+                    {{ mold.id }}
+                {% endif %}
+            </td>
             <td>{{ mold.number }}</td>
             <td>{{ mold.name }}</td>
             <td>{{ mold.owner }}</td>

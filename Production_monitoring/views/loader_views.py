@@ -1,4 +1,5 @@
 import os
+from Production_monitoring.utils.permissions import require_roles
 from fastapi import Request, Depends, Form, APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
@@ -20,6 +21,7 @@ router = APIRouter()
 # Список Загрузчиков
 # -------------------------------
 @router.get("/loaders/")
+@require_roles("shift_leader", "admin", "developer")
 async def loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
     query = select(Loader)
 
@@ -88,11 +90,13 @@ async def loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
 # Создание Загрузчика
 # -------------------------------
 @router.get("/loaders/create/")
+@require_roles("admin", "developer")
 async def loader_create_form(request: Request):
     return templates.TemplateResponse("loader/create.html", {"request": request})
 
 
 @router.post("/loaders/create/")
+@require_roles("admin", "developer")
 async def imm_create(
     request: Request,
     name: str = Form(...),
@@ -137,6 +141,7 @@ async def imm_create(
 # Редактирование Загрузчика
 # -------------------------------
 @router.get("/loaders/{id}/update/")
+@require_roles("admin", "developer")
 async def loader_update_form(id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
@@ -146,6 +151,7 @@ async def loader_update_form(id: int, request: Request, db: AsyncSession = Depen
 
 
 @router.post("/loaders/{id}/update/")
+@require_roles("admin", "developer")
 async def imm_update(
     id: int,
     request: Request,
@@ -184,6 +190,7 @@ async def imm_update(
 # Удаление Загрузчика
 # -------------------------------
 @router.get("/loaders/{id}/delete/")
+@require_roles("admin", "developer")
 async def loaders_delete_form(id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
@@ -194,6 +201,7 @@ async def loaders_delete_form(id: int, request: Request, db: AsyncSession = Depe
 
 
 @router.post("/loaders/{id}/delete/")
+@require_roles("admin", "developer")
 async def loader_delete(id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()

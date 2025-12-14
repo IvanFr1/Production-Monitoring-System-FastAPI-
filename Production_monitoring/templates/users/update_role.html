@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Редактировать пользователя{% endblock %}
+
+{% block content %}
+<h2>Редактировать пользователя</h2>
+
+<ul>
+    <li><a href="/users/list/">← К списку пользователей</a></li>
+</ul>
+
+<form method="post" action="/users/update_role/{{ user.id }}/">
+
+    <label>Логин:</label><br>
+    <input type="text" name="username" value="{{ user.username }}" required><br><br>
+
+    <label>Роль:</label><br>
+    <select name="role">
+        <option value="guest" {% if user.role == 'guest' %}selected{% endif %}>guest</option>
+        <option value="shift_leader" {% if user.role == 'shift_leader' %}selected{% endif %}>shift_leader</option>
+        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>admin</option>
+    </select><br><br>
+
+    <label>Новый пароль (оставь пустым, если не менять):</label><br>
+    <input type="password" name="password"><br><br>
+
+    <button type="submit">Сохранить</button>
+</form>
+
+{% endblock %}

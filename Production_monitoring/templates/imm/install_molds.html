@@ -8,9 +8,11 @@
 <!-- Навигация -->
 <ul>
     <li><a href="/">← Главная</a></li>
-    <li><a href="/imm/create/">Добавить новый ТПА</a></li>
-    <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
-    <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
+
+    {% if request.state.role in ["admin", "developer"] %}
+        <li><a href="/imm/create/">Добавить новый ТПА</a></li>
+        <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
+    {% endif %}
 </ul>
 
 <!-- Всплывающие уведомления -->
@@ -45,22 +47,30 @@
             {% endif %}
         </td>
         <td>
-            <!-- Сначала выбрать прессформу и установить -->
-            <form action="/imm/{{ imm.id }}/install_mould" method="post" style="display:inline;">
-                <select name="mould_id" required>
-                    <option value="">Выберите прессформу</option>
-                    {% for mould in moulds %}
-                        <option value="{{ mould.id }}">{{ mould.name }} (№{{ mould.number }})</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" style="color:green;">Установить</button>
-            </form>
+            {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                <!-- Сначала выбрать прессформу и установить -->
+                <form action="/imm/{{ imm.id }}/install_mould" method="post" style="display:inline;">
+                    <select name="mould_id" required>
+                        <option value="">Выберите прессформу</option>
+                        {% for mould in moulds %}
+                            <option value="{{ mould.id }}">{{ mould.name }} (№{{ mould.number }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" style="color:green;">Установить</button>
+                </form>
 
-            <!-- Затем снять прессформу, если она установлена -->
-            {% if imm.mould %}
-            <form action="/imm/{{ imm.id }}/remove_mould" method="post" style="display:inline;">
-                <button type="submit" style="color:red;">Снять</button>
-            </form>
+                <!-- Затем снять прессформу, если она установлена -->
+                {% if imm.mould %}
+                <form action="/imm/{{ imm.id }}/remove_mould" method="post" style="display:inline;">
+                    <button type="submit" style="color:red;">Снять</button>
+                </form>
+                {% endif %}
+            {% else %}
+                {% if imm.mould %}
+                    {{ imm.mould.name }} (№{{ imm.mould.number }})
+                {% else %}
+                    —
+                {% endif %}
             {% endif %}
         </td>
     </tr>

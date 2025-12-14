@@ -7,28 +7,31 @@
 
 <a href="/imm/">← Назад к списку ТПА</a>
 
-<!-- Блок сообщений об ошибках/успехе -->
-{% if error_message %}
-    <p style="color: red;">{{ error_message }}</p>
-{% endif %}
-{% if success_message %}
-    <p style="color: green;">{{ success_message }}</p>
-{% endif %}
+{% if request.state.role in ["admin", "developer"] %}
+    <!-- Блок сообщений об ошибках/успехе -->
+    {% if error_message %}
+        <p style="color: red;">{{ error_message }}</p>
+    {% endif %}
+    {% if success_message %}
+        <p style="color: green;">{{ success_message }}</p>
+    {% endif %}
 
-<form action="/imm/create/" method="post">
-    <p><label>Номер ТПА:<br><input type="number" name="number_imm" value="{{ number_imm | default('') }}" required></label></p>
-    <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
-    <p>
-        <label>Тип:<br>
-            <select name="type_imm" required>
-                <option value="Гидравлическая" {% if type_imm == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
-                <option value="Электрическая" {% if type_imm == 'Электрическая' %}selected{% endif %}>Электрическая</option>
-                <option value="Гибрид" {% if type_imm == 'Гибрид' %}selected{% endif %}>Гибрид</option>
-            </select>
-        </label>
-    </p>
-    <p><label>Тоннаж:<br><input type="number" name="tonnage_imm" value="{{ tonnage_imm | default(0) }}" required></label></p>
-    <p><label>Год выпуска:<br><input type="number" name="manufacture_year_imm" value="{{ manufacture_year_imm | default(0) }}" required></label></p>
-    <p><button type="submit">Добавить ТПА</button></p>
-</form>
+    <!-- Форма добавления ТПА -->
+    <form action="/imm/create/" method="post">
+        <p><label>Номер ТПА:<br><input type="number" name="number_imm" value="{{ number_imm | default('') }}" required></label></p>
+        <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
+        <p>
+            <label>Тип:<br>
+                <select name="type_imm" required>
+                    <option value="Гидравлическая" {% if type_imm == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
+                    <option value="Электрическая" {% if type_imm == 'Электрическая' %}selected{% endif %}>Электрическая</option>
+                    <option value="Гибрид" {% if type_imm == 'Гибрид' %}selected{% endif %}>Гибрид</option>
+                </select>
+            </label>
+        </p>
+        <p><label>Тоннаж:<br><input type="number" name="tonnage_imm" value="{{ tonnage_imm | default(0) }}" required></label></p>
+        <p><label>Год выпуска:<br><input type="number" name="manufacture_year_imm" value="{{ manufacture_year_imm | default(0) }}" required></label></p>
+        <p><button type="submit">Добавить ТПА</button></p>
+    </form>
+{% endif %}
 {% endblock %}
