@@ -84,7 +84,7 @@
         {% for imm in imms %}
         <tr>
             <td>
-                {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                {% if request.state.role in ["admin", "developer"] %}
                     <a href="/imm/{{ imm.id }}/update/">{{ imm.number_imm }}</a>
                 {% else %}
                     {{ imm.number_imm }}

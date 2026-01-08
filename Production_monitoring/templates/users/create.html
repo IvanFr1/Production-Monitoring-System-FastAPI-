@@ -14,7 +14,7 @@
 {% endif %}
 
 <form method="post" action="/users/create/">
-    Имя: <input type="text" name="username" required value="{{ username|default('') }}"><br>
+    Имя: <input type="text" name="username" maxlength="50" required value="{{ username|default('') }}"><br>
     Пароль: <input type="password" name="password" required><br>
     Роль:
     <select name="role">

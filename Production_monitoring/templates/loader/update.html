@@ -27,17 +27,17 @@
         </thead>
         <tbody>
             <tr>
-                <td><input type="text" name="name" value="{{ loader.name }}" required></td>
+                <td><input type="text" name="name" value="{{ loader.name }}" maxlength="20" required></td>
                 <td>
                     <select name="type_loader" required>
                         <option value="Гравиметрический" {% if loader.type_loader == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
                         <option value="Волюметрический" {% if loader.type_loader == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
                     </select>
                 </td>
-                <td><input type="text" name="additive" value="{{ loader.additive }}" required></td>
-                <td><input type="text" name="color" value="{{ loader.color }}" required></td>
-                <td><input type="number" name="color_percent" value="{{ loader.color_percent }}" required></td>
-                <td><input type="number" name="additive_percent" value="{{ loader.additive_percent }}" required></td>
+                <td><input type="text" name="additive" value="{{ loader.additive }}" maxlength="30" ></td>
+                <td><input type="text" name="color" value="{{ loader.color }}" maxlength="30" ></td>
+                <td><input type="number" name="color_percent" value="{{ loader.color_percent }}" ></td>
+                <td><input type="number" name="additive_percent" value="{{ loader.additive_percent }}" ></td>
             </tr>
         </tbody>
     </table>

@@ -1,52 +1,55 @@
 {% extends "base.html" %}
 
 {% block title %}Обзор производства{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+{% block main_class %}dashboard-fullwidth{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+{% endblock %}
 
 {% block content %}
-<h2>Обзор производства (Dashboard)</h2>
+<div class="dashboard-header">
+    <h2>Обзор производства</h2>
 
-<ul>
-    <li><a href="/">← Главная</a></li>
-    <li><a href="/imm/install_molds">Установить прессформу</a></li>
-    <li><a href="/imm/install_loaders">Установить загрузчики</a></li>
-</ul>
-
-<table border="1" cellpadding="5" cellspacing="0" width="100%">
-    <tr>
-        <th>№ ТПА</th>
-        <th>Имя</th>
-        <th>Прессформа</th>
-        <th>Загрузчики</th>
-    </tr>
-
-    {% for imm in imms %}
-    <tr>
-        <td>{{ imm.number_imm }}</td>
-        <td>{{ imm.name }}</td>
-
-        <td>
-            {% if imm.mould %}
-                {{ imm.mould.name }} (№{{ imm.mould.number }})
-            {% else %}
-                — не установлена —
-            {% endif %}
-        </td>
-
-        <td>
-            {% if imm.loaders %}
-                <ul>
-                {% for loader in imm.loaders %}
-                    <li>{{ loader.name }} (№{{ loader.id }})</li>
-                {% endfor %}
-                </ul>
-            {% else %}
-                — нет —
-            {% endif %}
-        </td>
-
-    </tr>
-    {% endfor %}
-</table>
+    <a href="/">← Главная</a></li>
+    
+</div>
 
 
+<!-- Обёртка для grid, чтобы main оставался flex -->
+<div class="dashboard-grid-wrapper">
+    <div class="dashboard-grid">
+        {% for imm in imms %}
+        <div class="dashboard-card">
+            <h3>ТПА №{{ imm.number_imm }}</h3>
+
+            <div class="section">
+                <strong>Прессформа:</strong><br>
+                {% if imm.mould %}
+                    {{ imm.mould.name }} {{ imm.mould.number }}
+                {% else %}
+                    — не установлена —
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <strong>Загрузчики:</strong>
+                {% if imm.loaders %}
+                    <ul>
+                    {% for loader in imm.loaders %}
+                        <li>
+                            <span class="loader-active"></span>
+                            {{ loader.name }} {{ loader.additive }} {{ loader.color }}
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    — нет —
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 {% endblock %}

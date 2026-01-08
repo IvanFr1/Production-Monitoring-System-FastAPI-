@@ -18,8 +18,8 @@
 
     <!-- Форма -->
     <form action="/mould/create/" method="post">
-        <p><label>Название Прессформы:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
-        <p><label>Номер Прессформы:<br><input type="text" name="number" value="{{ number | default('') }}" required></label></p>
+        <p><label>Название Прессформы:<br><input type="text" name="name" value="{{ name | default('') }}" maxlength="20" required></label></p>
+        <p><label>Номер Прессформы:<br><input type="text" name="number" value="{{ number | default('') }}" maxlength="20" required></label></p>
         <p>
             <label>Собственник:<br>
                 <select name="owner" required>
@@ -32,7 +32,7 @@
                 </select>
             </label>
         </p>
-        <p><label>Производитель:<br><input type="text" name="moldmaker" value="{{ moldmaker | default('') }}" required></label></p>
+        <p><label>Производитель:<br><input type="text" name="moldmaker" value="{{ moldmaker | default('') }}" maxlength="30" required></label></p>
         <p><label>Год выпуска:<br><input type="number" name="manufacture_year" value="{{ manufacture_year | default(0) }}" required></label></p>
         <p><label>Номинальное количество гнезд:<br><input type="number" name="nominal_cavities" value="{{ nominal_cavities | default(0) }}" required></label></p>
         <p><label>Номинальное время цикла:<br><input type="number" step="any" name="nominal_cycle_time" value="{{ nominal_cycle_time | default(0) }}" required></label></p>
