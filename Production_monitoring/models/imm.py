@@ -1,7 +1,7 @@
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy import Column, Integer, String, Enum, ForeignKey
 from Production_monitoring.database import Base
-import re
+import datetime
 
 
 class IMM(Base):
@@ -31,9 +31,31 @@ class IMM(Base):
         'Loader',
         back_populates='imm',
         cascade='all, delete-orphan',
-        single_parent=True  # обязательно для delete-orphan
+        single_parent=True
     )
 
     # ---- Связь с Mould ----
     mould_id = Column(Integer, ForeignKey('mould.id'), nullable=True, unique=True)
     mould = relationship('Mould', back_populates='imm', uselist=False)
+
+    # =======================
+    # Валидация полей
+    # =======================
+    @validates('manufacture_year_imm')
+    def validate_year(self, key, year):
+        current_year = datetime.datetime.now().year
+        if year < 1950 or year > current_year:
+            raise ValueError(f"Год производства должен быть между 1950 и {current_year}")
+        return year
+
+    @validates('tonnage_imm')
+    def validate_tonnage(self, key, tonnage):
+        if tonnage <= 0:
+            raise ValueError("Тоннаж должен быть больше 0")
+        return tonnage
+
+    @validates('number_imm')
+    def validate_number(self, key, number):
+        if number < 1:
+            raise ValueError("Номер ТПА должен быть >= 1")
+        return number

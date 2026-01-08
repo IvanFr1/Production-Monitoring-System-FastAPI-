@@ -16,7 +16,7 @@
 {% endif %}
 
 <form action="/loaders/create/" method="post">
-    <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
+    <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" maxlength="20" required></label></p>
     <p>
         <label>Тип:<br>
             <select name="type_loader" required>
@@ -25,10 +25,10 @@
             </select>
         </label>
     </p>
-    <p><label>Добавка:<br><input type="text" name="additive" value="{{ additive | default('') }}" required></label></p>
-    <p><label>Краситель:<br><input type="text" name="color" value="{{ color | default('') }}" required></label></p>
-    <p><label>Процент ввода красителя:<br><input type="number" name="color_percent" value="{{ color_percent | default(0) }}" required></label></p>
-    <p><label>Процент ввода добавки:<br><input type="number" name="additive_percent" value="{{ additive_percent | default(0) }}" required></label></p>
+    <p><label>Добавка:<br><input type="text" name="additive" value="{{ additive | default('') }}" maxlength="30" ></label></p>
+    <p><label>Краситель:<br><input type="text" name="color" value="{{ color | default('') }}" maxlength="30" ></label></p>
+    <p><label>Процент ввода красителя:<br><input type="number" name="color_percent" value="{{ color_percent | default(0) }}" ></label></p>
+    <p><label>Процент ввода добавки:<br><input type="number" name="additive_percent" value="{{ additive_percent | default(0) }}" ></label></p>
     <p><button type="submit">Добавить Загрузчик</button></p>
 </form>
 {% endblock %}

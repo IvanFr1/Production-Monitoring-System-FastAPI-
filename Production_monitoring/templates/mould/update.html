@@ -30,8 +30,8 @@
         <tbody>
             <tr>
                 <td><input type="number" name="id" value="{{ mould.id }}" required></td>
-                <td><input type="text" name="number" value="{{ mould.number }}" required></td>
-                <td><input type="text" name="name" value="{{ mould.name }}" required></td>
+                <td><input type="text" name="number" value="{{ mould.number }}" maxlength="20" required></td>
+                <td><input type="text" name="name" value="{{ mould.name }}" maxlength="20" required></td>
                 <td>
                     <select name="owner" required>
                         <option value="Menshen" {% if owner == 'Menshen' %}selected{% endif %}>Menshen</option>
@@ -42,7 +42,7 @@
                         <option value="Kudo" {% if owner == 'Kudo' %}selected{% endif %}>Kudo</option>
                     </select>
                 </td>
-                <td><input type="text" name="moldmaker" value="{{ mould.moldmaker }}" required></td>
+                <td><input type="text" name="moldmaker" value="{{ mould.moldmaker }}" maxlength="30" required></td>
                 <td><input type="number" name="manufacture_year" value="{{ mould.manufacture_year }}" required></td>
                 <td><input type="number" name="nominal_cavities" value="{{ mould.nominal_cavities }}" required></td>
                 <td><input type="number" name="nominal_cycle_time" value="{{ mould.nominal_cycle_time }}" required></td>

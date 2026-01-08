@@ -7,12 +7,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
-
+from datetime import datetime
 from Production_monitoring.database import get_db
 from Production_monitoring.models.imm import IMM
 from Production_monitoring.models.mould import Mould
 from Production_monitoring.models.loader import Loader
 from fastapi.templating import Jinja2Templates
+
+CURRENT_YEAR = datetime.now().year
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -101,6 +103,29 @@ async def imm_create(
     manufacture_year_imm: int = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
+    # Валидация полей
+    errors = []
+    if number_imm < 1:
+        errors.append("Номер ТПА должен быть больше 0.")
+    if tonnage_imm <= 0:
+        errors.append("Тоннаж ТПА должен быть больше 0.")
+    if manufacture_year_imm < 1950 or manufacture_year_imm > CURRENT_YEAR:
+        errors.append(f"Год производства должен быть между 1950 и {CURRENT_YEAR}.")
+
+    if errors:
+        return templates.TemplateResponse(
+            "imm/create.html",
+            {
+                "request": request,
+                "error_message": " ".join(errors),
+                "number_imm": number_imm,
+                "name": name,
+                "type_imm": type_imm,
+                "tonnage_imm": tonnage_imm,
+                "manufacture_year_imm": manufacture_year_imm,
+            }
+        )
+
     new_imm = IMM(
         number_imm=number_imm,
         name=name,
@@ -127,6 +152,7 @@ async def imm_create(
                 "manufacture_year_imm": manufacture_year_imm,
             }
         )
+
 
 
 # -------------------------------
@@ -158,6 +184,25 @@ async def imm_update(
     imm = result.scalar_one_or_none()
     if not imm:
         raise HTTPException(status_code=404, detail="ТПА не найден")
+
+    # Валидация полей
+    errors = []
+    if number_imm < 1:
+        errors.append("Номер ТПА должен быть больше 0.")
+    if tonnage_imm <= 0:
+        errors.append("Тоннаж ТПА должен быть больше 0.")
+    if manufacture_year_imm < 1950 or manufacture_year_imm > CURRENT_YEAR:
+        errors.append(f"Год производства должен быть между 1950 и {CURRENT_YEAR}.")
+
+    if errors:
+        return templates.TemplateResponse(
+            "imm/update.html",
+            {
+                "request": request,
+                "imm": imm,
+                "error_message": " ".join(errors),
+            }
+        )
 
     imm.number_imm = number_imm  # type: ignore
     imm.name = name  # type: ignore
@@ -310,6 +355,7 @@ async def install_loaders_list(request: Request, db: AsyncSession = Depends(get_
 @router.post("/imm/{imm_id}/install_loaders")
 @require_roles("shift_leader", "admin", "developer")
 async def install_loader(
+    request: Request,
     imm_id: int,
     loader_id: int = Form(...),
     db: AsyncSession = Depends(get_db)
@@ -346,6 +392,7 @@ async def install_loader(
 @router.post("/imm/{imm_id}/remove_loaders")
 @require_roles("shift_leader", "admin", "developer")
 async def remove_loader(
+    request: Request,
     imm_id: int,
     loader_id: int = Form(...),
     db: AsyncSession = Depends(get_db)
@@ -482,7 +529,7 @@ async def imm_delete_form(imm_id: int, request: Request, db: AsyncSession = Depe
 
 
 @router.post("/imm/{imm_id}/delete/")
-async def imm_delete(imm_id: int, db: AsyncSession = Depends(get_db)):
+async def imm_delete(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
     if not imm:

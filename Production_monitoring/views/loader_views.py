@@ -202,7 +202,11 @@ async def loaders_delete_form(id: int, request: Request, db: AsyncSession = Depe
 
 @router.post("/loaders/{id}/delete/")
 @require_roles("admin", "developer")
-async def loader_delete(id: int, db: AsyncSession = Depends(get_db)):
+async def loader_delete(
+    id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
     if not loader:

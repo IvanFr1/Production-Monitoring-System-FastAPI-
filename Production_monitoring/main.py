@@ -5,6 +5,7 @@ load_dotenv()
 
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware import Middleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -28,6 +29,15 @@ middleware = [
 app = FastAPI(
     title='Production Overview',
     middleware=middleware
+)
+
+# ======================
+# STATIC FILES
+# ======================
+app.mount(
+    "/static",
+    StaticFiles(directory=os.path.join(BASE_DIR, "static")),
+    name="static",
 )
 
 # Роутеры

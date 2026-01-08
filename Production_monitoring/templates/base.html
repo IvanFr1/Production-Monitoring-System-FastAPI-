@@ -3,30 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}Мониторинг производства{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/base.css">
     {% block extra_head %}{% endblock %}
 </head>
-<body>
-
-<header style="display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:#f2f2f2;">
-    <h1 style="margin:0;">Мониторинг производства Menshen</h1>
-
+<body class="{% block body_class %}{% endblock %}">
+<header>
+    <h1>Мониторинг производства Menshen</h1>
     <nav>
         {% if request.state.user %}
-            <span style="margin-right:15px;">
-                👤 {{ request.state.user }} ({{ request.state.role }})
-            </span>
-            <a href="/users/logout/">🚪 Выйти</a>
-        {% else %}
-            <a href="/users/login/">🔐 Войти</a>
+            <span class="user-info">👤 {{ request.state.user }} </span>
+            <a href="/users/logout/" class="logout">Выйти</a>
         {% endif %}
     </nav>
 </header>
 
-<main style="padding:20px;">
+<main class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
 </main>
 
-<footer style="padding:10px 20px; background:#f2f2f2;">
+<footer>
     <p>&copy; 2025. Все права защищены</p>
 </footer>
 

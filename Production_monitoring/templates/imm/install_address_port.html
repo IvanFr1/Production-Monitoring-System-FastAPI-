@@ -29,10 +29,10 @@
             <td>{{ imm.name }}</td>
             <td>
                 <form method="post" action="/imm/{{ imm.id }}/set_address_port/">
-                    <input type="text" name="mould_ip_address" value="{{ imm.mould_ip_address or '' }}" required>
+                    <input type="text" name="mould_ip_address" value="{{ imm.mould_ip_address or '' }}" maxlength="15">
             </td>
             <td>
-                    <input type="number" name="mould_port" value="{{ imm.mould_port or '' }}" required>
+                    <input type="number" name="mould_port" value="{{ imm.mould_port or '' }}" >
             </td>
             <td>
                     <button type="submit">Сохранить</button>

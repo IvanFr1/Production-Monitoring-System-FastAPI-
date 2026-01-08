@@ -29,10 +29,10 @@
             <td>{{ imm.name }}</td>
             <td>
                 <form method="post" action="/imm/{{ imm.id }}/install_address_port_loader/">
-                    <input type="text" name="loader_ip_address" value="{{ imm.loader_ip_address or '' }}" required>
+                    <input type="text" name="loader_ip_address" value="{{ imm.loader_ip_address or '' }}" maxlength="15">
             </td>
             <td>
-                    <input type="number" name="loader_port" value="{{ imm.loader_port or '' }}" required>
+                    <input type="number" name="loader_port" value="{{ imm.loader_port or '' }}" >
             </td>
             <td>
                     <button type="submit">Сохранить</button>
