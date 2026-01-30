@@ -1,7 +1,8 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
 
-DATABASE_URL = 'postgresql+asyncpg://postgres:myproject_first@localhost:5432/production_menshen'
+DATABASE_URL = "postgresql+asyncpg://production_user:strong_password@localhost:5432/production_menshen"
+
 
 # Асинхронный движок
 engine = create_async_engine(DATABASE_URL, echo=True, future=True)

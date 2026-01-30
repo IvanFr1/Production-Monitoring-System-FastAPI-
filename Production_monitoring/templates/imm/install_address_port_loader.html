@@ -3,46 +3,78 @@
 {% block title %}Установить адрес и порт для Загрузчика{% endblock %}
 
 {% block content %}
-<h2>Установка адреса и порта для Загрузчика</h2>
+<link rel="stylesheet" href="/static/css/imm-loader.css">
 
-<a href="/imm/">← Назад к списку ТПА</a>
+<div class="imm-page">
 
-{% if error_message %}
-<p style="color:red; font-weight:bold;">⚠ {{ error_message }}</p>
-{% endif %}
+    <h2 class="imm-title">Установка адреса и порта для Загрузчиков</h2>
 
-{% if imms %}
-<table border="1" cellpadding="5" cellspacing="0">
-    <thead>
-        <tr>
-            <th>Номер</th>
-            <th>Название</th>
-            <th>IP-адрес</th>
-            <th>Порт</th>
-            <th>Действие</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for imm in imms %}
-        <tr>
-            <td>{{ imm.number_imm }}</td>
-            <td>{{ imm.name }}</td>
-            <td>
+    <div class="form-actions">
+        <a href="/" class="imm-btn">Главная</a>
+        <a href="/imm/" class="imm-btn">Список ТПА</a>
+    </div>
+
+    {% if error_message %}
+        <div class="imm-error">{{ error_message }}</div>
+    {% endif %}
+
+    {% if imms %}
+    <table class="imm-table">
+        <thead>
+            <tr>
+                <th class="col-number">№</th>
+                <th class="col-name">Название</th>
+                <th class="col-ip">IP загрузчиков</th>
+                <th class="col-port">Порты</th>
+                <th class="col-action">Действие</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for imm in imms %}
+            <tr>
+                <td class="col-number">{{ imm.number_imm }}</td>
+                <td class="col-name">{{ imm.name }}</td>
+
                 <form method="post" action="/imm/{{ imm.id }}/install_address_port_loader/">
-                    <input type="text" name="loader_ip_address" value="{{ imm.loader_ip_address or '' }}" maxlength="15">
-            </td>
-            <td>
-                    <input type="number" name="loader_port" value="{{ imm.loader_port or '' }}" >
-            </td>
-            <td>
-                    <button type="submit">Сохранить</button>
+
+                    <!-- IP -->
+                    <td class="col-ip">
+                        {% for i in range(3) %}
+                            {% set loader = imm.loaders[i] if imm.loaders|length > i else None %}
+                            <input type="text"
+                                   name="loader_ip_{{ i }}"
+                                   value="{{ loader.loader_ip_address if loader else '' }}"
+                                   placeholder="IP {{ i + 1 }}"
+                                   maxlength="15">
+                        {% endfor %}
+                    </td>
+
+                    <!-- Порты -->
+                    <td class="col-port">
+                        {% for i in range(3) %}
+                            {% set loader = imm.loaders[i] if imm.loaders|length > i else None %}
+                            <input type="number"
+                                   name="loader_port_{{ i }}"
+                                   value="{{ loader.loader_port if loader else '' }}"
+                                   placeholder="Port {{ i + 1 }}"
+                                   min="0">
+                        {% endfor %}
+                    </td>
+
+                    <td class="col-action">
+                        <button type="submit" class="imm-btn">Сохранить</button>
+                    </td>
+
                 </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<p>ТПА пока нет в базе.</p>
-{% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% else %}
+        <p>ТПА пока нет в базе.</p>
+    {% endif %}
+
+</div>
 {% endblock %}

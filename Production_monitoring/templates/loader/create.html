@@ -3,32 +3,90 @@
 {% block title %}Добавить Загрузчик{% endblock %}
 
 {% block content %}
-<h2>Добавить новый Загрузчик</h2>
+<link rel="stylesheet" href="/static/css/loader_create.css">
 
-<a href="/loaders/">← Назад к списку Загрузчиков</a>
+<div class="imm-page">
 
-<!-- Блок сообщений об ошибках/успехе -->
-{% if error_message %}
-    <p style="color: red;">{{ error_message }}</p>
-{% endif %}
-{% if success_message %}
-    <p style="color: green;">{{ success_message }}</p>
-{% endif %}
+    <h2>Добавить новый Загрузчик</h2>
 
-<form action="/loaders/create/" method="post">
-    <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" maxlength="20" required></label></p>
-    <p>
-        <label>Тип:<br>
-            <select name="type_loader" required>
-                <option value="Гравиметрический" {% if type_loader == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
-                <option value="Волюметрический" {% if type_loader == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
-            </select>
-        </label>
-    </p>
-    <p><label>Добавка:<br><input type="text" name="additive" value="{{ additive | default('') }}" maxlength="30" ></label></p>
-    <p><label>Краситель:<br><input type="text" name="color" value="{{ color | default('') }}" maxlength="30" ></label></p>
-    <p><label>Процент ввода красителя:<br><input type="number" name="color_percent" value="{{ color_percent | default(0) }}" ></label></p>
-    <p><label>Процент ввода добавки:<br><input type="number" name="additive_percent" value="{{ additive_percent | default(0) }}" ></label></p>
-    <p><button type="submit">Добавить Загрузчик</button></p>
-</form>
+    <!-- Navigation buttons -->
+    <div class="mould-actions">
+        <a href="/" class="primary-btn">Главная</a>
+        <a href="/loaders/" class="primary-btn">Список Загрузчиков</a>
+    </div>
+
+    {% if error_message %}
+        <div class="form-message error">{{ error_message }}</div>
+    {% endif %}
+
+    {% if success_message %}
+        <div class="form-message success">{{ success_message }}</div>
+    {% endif %}
+
+    <div class="imm-form-card">
+        <form action="/loaders/create/" method="post" class="imm-form">
+
+            <div class="form-field">
+                <label>Название</label>
+                <input type="text"
+                       name="name"
+                       value="{{ name | default('') }}"
+                       maxlength="20"
+                       required>
+            </div>
+
+            <div class="form-field">
+                <label>Тип загрузчика</label>
+                <select name="type_loader" required>
+                    <option value="Гравиметрический"
+                        {% if type_loader == 'Гравиметрический' %}selected{% endif %}>
+                        Гравиметрический
+                    </option>
+                    <option value="Волюметрический"
+                        {% if type_loader == 'Волюметрический' %}selected{% endif %}>
+                        Волюметрический
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label>Добавка</label>
+                <input type="text"
+                       name="additive"
+                       value="{{ additive | default('') }}"
+                       maxlength="30">
+            </div>
+
+            <div class="form-field">
+                <label>Краситель</label>
+                <input type="text"
+                       name="color"
+                       value="{{ color | default('') }}"
+                       maxlength="30">
+            </div>
+
+            <div class="form-field">
+                <label>Процент ввода красителя</label>
+                <input type="number"
+                       name="color_percent"
+                       value="{{ color_percent | default(0) }}">
+            </div>
+
+            <div class="form-field">
+                <label>Процент ввода добавки</label>
+                <input type="number"
+                       name="additive_percent"
+                       value="{{ additive_percent | default(0) }}">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">
+                    Добавить Загрузчик
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+</div>
 {% endblock %}

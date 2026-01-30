@@ -20,11 +20,9 @@ class IMM(Base):
     tonnage_imm = Column(Integer, nullable=False, index=True, default=0)
     manufacture_year_imm = Column(Integer, nullable=False, default=0)
 
-    # ---- IP и порты ----
+    # ---- IP и порты формы ----
     mould_ip_address = Column(String(15), nullable=True)
     mould_port = Column(Integer, nullable=True)
-    loader_ip_address = Column(String(15), nullable=True)
-    loader_port = Column(Integer, nullable=True)
 
     # ---- Связи с Loader (one-to-many) ----
     loaders = relationship(

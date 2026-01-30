@@ -28,6 +28,13 @@ def validate_ip_address(ip_str: str) -> bool:
     except ValueError:
         return False
 
+def parse_port(port_str: str | None) -> int | None:
+    """Конвертирует строку в int, если есть, иначе возвращает None"""
+    if port_str and port_str.strip() != "":
+        return int(port_str)
+    return None
+
+
 # -------------------------------
 # Список ТПА
 # -------------------------------
@@ -468,7 +475,7 @@ async def set_address_port(
 @router.get("/imm/install_address_port_loader")
 @require_roles("admin", "developer")
 async def install_address_port_loader(request: Request, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
+    result = await db.execute(select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc()))
     imms = result.scalars().all()
     return templates.TemplateResponse(
         "imm/install_address_port_loader.html",
@@ -481,36 +488,62 @@ async def install_address_port_loader(request: Request, db: AsyncSession = Depen
 async def set_address_port_loader(
     request: Request,
     imm_id: int,
-    loader_ip_address: str = Form(...),
-    loader_port: int = Form(...),
+    loader_ip_0: str = Form(None),
+    loader_port_0: str = Form(None),
+    loader_ip_1: str = Form(None),
+    loader_port_1: str = Form(None),
+    loader_ip_2: str = Form(None),
+    loader_port_2: str = Form(None),
     db: AsyncSession = Depends(get_db)
 ):
-    # Получаем все ТПА заранее
-    result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
-    imms = result.scalars().all()
-
-    # Проверка IP перед сохранением
-    if not validate_ip_address(loader_ip_address):
-        return templates.TemplateResponse(
-            "imm/install_address_port_loader.html",
-            {
-                "request": request,
-                "imms": imms,
-                "error_message": f"Некорректный IP-адрес: {loader_ip_address}"
-            }
-        )
-
-    # Текущий ТПА
-    result = await db.execute(select(IMM).where(IMM.id == imm_id))
+    # Получаем IMM с загрузчиками
+    result = await db.execute(
+        select(IMM).options(selectinload(IMM.loaders)).where(IMM.id == imm_id)
+    )
     imm = result.scalar_one_or_none()
     if not imm:
         raise HTTPException(status_code=404, detail="ТПА не найден")
 
-    # Сохраняем данные
-    imm.loader_ip_address = loader_ip_address # type: ignore
-    imm.loader_port = loader_port # type: ignore
-    await db.commit()
+    # Собираем данные
+    loaders_data = [
+        (loader_ip_0.strip() if loader_ip_0 else None, parse_port(loader_port_0)),
+        (loader_ip_1.strip() if loader_ip_1 else None, parse_port(loader_port_1)),
+        (loader_ip_2.strip() if loader_ip_2 else None, parse_port(loader_port_2)),
+    ]
 
+    # Обновляем / создаем / удаляем загрузчики
+    for i, (ip, port) in enumerate(loaders_data):
+        loader = imm.loaders[i] if len(imm.loaders) > i else None
+
+        # Если IP или порт заданы
+        if ip or port:
+            if ip and not validate_ip_address(ip):
+                return templates.TemplateResponse(
+                    "imm/install_address_port_loader.html",
+                    {"request": request, "imms": [imm], "error_message": f"Некорректный IP: {ip}"}
+                )
+            if loader:
+                # Обновляем существующего загрузчика
+                loader.loader_ip_address = ip
+                loader.loader_port = port
+            else:
+                # Создаем нового загрузчика
+                new_loader = Loader(
+                    imm_id=imm.id,
+                    loader_ip_address=ip,
+                    loader_port=port,
+                    name=f"Loader {i+1}",  # можно задать дефолтное имя
+                    type_loader="Гравиметрический",  # дефолтное значение, можно изменить
+                    additive="Default",
+                    color="Default"
+                )
+                db.add(new_loader)
+        else:
+            # Если IP и порт пустые, удаляем существующего загрузчика
+            if loader:
+                await db.delete(loader)
+
+    await db.commit()
     return RedirectResponse("/imm/install_address_port_loader", status_code=303)
 
 

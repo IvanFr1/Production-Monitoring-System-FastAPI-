@@ -1,0 +1,193 @@
+/* ==========================
+   IMM Address & Loader Page
+========================== */
+
+.imm-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    text-align: left;
+}
+
+/* ==========================
+   Page title
+========================== */
+.imm-title {
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* ==========================
+   Action buttons (Главная / Список ТПА)
+========================== */
+.form-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.form-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 8px 18px;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #ffffff;
+    text-decoration: none;
+
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 8px;
+
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.form-actions a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    opacity: 0.95;
+}
+
+/* ==========================
+   Error message
+========================== */
+.imm-error {
+    margin-bottom: 15px;
+    color: #c62828;
+    font-weight: 600;
+}
+
+/* ==========================
+   Table base
+========================== */
+.imm-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.95rem;
+}
+
+/* Cells */
+.imm-table th,
+.imm-table td {
+    border: 1px solid #ddd;
+    padding: 10px 8px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* Header */
+.imm-table th {
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #ffffff;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ==========================
+   Column widths
+========================== */
+.col-number {
+    width: 70px;
+    font-weight: 600;
+}
+
+.col-name {
+    width: 200px;
+    white-space: nowrap;
+}
+
+.col-ip {
+    width: 300px;
+}
+
+.col-port {
+    width: 220px;
+}
+
+.col-action {
+    width: 140px;
+}
+
+/* ==========================
+   Inputs
+========================== */
+.col-ip input,
+.col-port input {
+    display: block;
+    width: 95%;
+    margin: 6px auto;
+    padding: 6px 8px;
+
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+/* ==========================
+   Save button
+========================== */
+.imm-btn {
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: none;
+
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #ffffff;
+
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.imm-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+}
+
+/* ==========================
+   Dark mode
+========================== */
+@media (prefers-color-scheme: dark) {
+
+    .imm-page {
+        background-color: #121212;
+        color: #e0e0e0;
+    }
+
+    .imm-table {
+        background-color: #1e1e1e;
+        color: #e0e0e0;
+    }
+
+    .imm-table th {
+        background: linear-gradient(135deg, #203a43, #2c5364);
+    }
+
+    .imm-table td {
+        border-color: #333;
+    }
+
+    .col-ip input,
+    .col-port input {
+        background-color: #2a2a2a;
+        color: #e0e0e0;
+        border-color: #555;
+    }
+
+    .form-actions a {
+        box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    }
+
+    .form-actions a:hover {
+        box-shadow: 0 6px 14px rgba(0,0,0,0.7);
+    }
+}

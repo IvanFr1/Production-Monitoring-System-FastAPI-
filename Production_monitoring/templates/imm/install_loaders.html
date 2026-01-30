@@ -3,76 +3,81 @@
 {% block title %}Установка загрузчиков на ТПА{% endblock %}
 
 {% block content %}
-<h2>Установка загрузчиков на ТПА</h2>
+<link rel="stylesheet" href="/static/css/imm-loader.css">
 
-<!-- Навигация -->
-<ul>
-    <li><a href="/">← Главная</a></li>
+<div class="imm-page">
 
-    {% if request.state.role in ["admin", "developer"] %}
-        <li><a href="/imm/create/">Добавить новый ТПА</a></li>
-        <li><a href="/imm/install_address_port_loader">Установить адрес и порт для Загрузчика</a></li>
+    <h2 class="imm-title">Установка загрузчиков на ТПА</h2>
+
+    <!-- Две кнопки: Главная / Список ТПА -->
+    <div class="form-actions">
+        <a href="/" class="imm-btn">Главная</a>
+        <a href="/imm/" class="imm-btn">Список ТПА</a>
+    </div>
+
+    <!-- Всплывающие уведомления -->
+    {% if message %}
+    <div class="imm-success">{{ message }}</div>
     {% endif %}
-</ul>
+    {% if error_message %}
+    <div class="imm-error">{{ error_message }}</div>
+    {% endif %}
 
-<!-- Всплывающие уведомления -->
-{% if message %}
-<div style="padding: 10px; background-color: #d4edda; color: #155724; border-radius: 5px; margin-bottom: 15px;">
-    {{ message }}
-</div>
-{% endif %}
+    {% if imms %}
+    <table class="imm-table">
+        <thead>
+            <tr>
+                <th class="col-number">№ ТПА</th>
+                <th class="col-name">Имя ТПА</th>
+                <th class="col-loader">Загрузчик 1</th>
+                <th class="col-loader">Загрузчик 2</th>
+                <th class="col-loader">Загрузчик 3</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for imm in imms %}
+            <tr>
+                <td class="col-number">{{ imm.number_imm }}</td>
+                <td class="col-name">{{ imm.name }}</td>
 
-{% if error_message %}
-<div style="padding: 10px; background-color: #fff3cd; color: #856404; border-radius: 5px; margin-bottom: 15px;">
-    {{ error_message }}
-</div>
-{% endif %}
-
-<table border="1" cellpadding="5" cellspacing="0">
-    <tr>
-        <th>№ ТПА</th>
-        <th>Имя ТПА</th>
-        <th>Загрузчик 1</th>
-        <th>Загрузчик 2</th>
-        <th>Загрузчик 3</th>
-    </tr>
-    {% for imm in imms %}
-    <tr>
-        <td>{{ imm.number_imm }}</td>
-        <td>{{ imm.name }}</td>
-
-        {% for i in range(3) %}
-            <td>
-                {% if request.state.role in ["shift_leader", "admin", "developer"] %}
-                    {% if imm.loaders|length > i %}
-                        {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
-                        <form action="/imm/{{ imm.id }}/remove_loaders" method="post" style="display:inline;">
-                            <input type="hidden" name="loader_id" value="{{ imm.loaders[i].id }}">
-                            <button type="submit" style="color:red;">Снять</button>
-                        </form>
+                {% for i in range(3) %}
+                <td class="col-loader">
+                    {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                        {% if imm.loaders|length > i %}
+                            {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
+                            <form action="/imm/{{ imm.id }}/remove_loaders" method="post" class="inline-form">
+                                <input type="hidden" name="loader_id" value="{{ imm.loaders[i].id }}">
+                                <button type="submit" class="imm-btn imm-btn-red">Снять</button>
+                            </form>
+                        {% else %}
+                            <form action="/imm/{{ imm.id }}/install_loaders" method="post" class="inline-form">
+                                <select name="loader_id" required>
+                                    <option value="">Выберите загрузчик</option>
+                                    {% for loader in loaders %}
+                                        {% if loader.imm_id is none %}
+                                            <option value="{{ loader.id }}">{{ loader.name }} (№{{ loader.id }})</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="imm-btn imm-btn-green">Установить</button>
+                            </form>
+                        {% endif %}
                     {% else %}
-                        <form action="/imm/{{ imm.id }}/install_loaders" method="post" style="display:inline;">
-                            <select name="loader_id" required>
-                                <option value="">Выберите загрузчик</option>
-                                {% for loader in loaders %}
-                                    {% if loader.imm_id is none %}
-                                        <option value="{{ loader.id }}">{{ loader.name }} (№{{ loader.id }})</option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                            <button type="submit" style="color:green;">Установить</button>
-                        </form>
+                        {% if imm.loaders|length > i %}
+                            {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
+                        {% else %}
+                            -
+                        {% endif %}
                     {% endif %}
-                {% else %}
-                    {% if imm.loaders|length > i %}
-                        {{ imm.loaders[i].name }} (№{{ imm.loaders[i].id }})
-                    {% else %}
-                        -
-                    {% endif %}
-                {% endif %}
-            </td>
-        {% endfor %}
-    </tr>
-    {% endfor %}
-</table>
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p>ТПА пока нет в базе.</p>
+    {% endif %}
+
+</div>
 {% endblock %}

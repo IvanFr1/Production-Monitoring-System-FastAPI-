@@ -3,28 +3,75 @@
 {% block title %}Редактировать пользователя{% endblock %}
 
 {% block content %}
-<h2>Редактировать пользователя</h2>
+<link rel="stylesheet" href="/static/css/user_update.css">
 
-<ul>
-    <li><a href="/users/list/">← К списку пользователей</a></li>
-</ul>
+<div class="imm-page">
 
-<form method="post" action="/users/update_role/{{ user.id }}/">
+    <h2>Редактировать пользователя</h2>
 
-    <label>Логин:</label><br>
-    <input type="text" name="username" value="{{ user.username }}" maxlength="50" required><br><br>
+    <!-- Navigation -->
+    <div class="mould-actions">
+        <a href="/users/list/" class="primary-btn">К списку пользователей</a>
+    </div>
 
-    <label>Роль:</label><br>
-    <select name="role">
-        <option value="guest" {% if user.role == 'guest' %}selected{% endif %}>guest</option>
-        <option value="shift_leader" {% if user.role == 'shift_leader' %}selected{% endif %}>shift_leader</option>
-        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>admin</option>
-    </select><br><br>
+    {% if error_message %}
+        <div class="form-message error">{{ error_message }}</div>
+    {% endif %}
 
-    <label>Новый пароль (оставь пустым, если не менять):</label><br>
-    <input type="password" name="password"><br><br>
+    {% if success_message %}
+        <div class="form-message success">{{ success_message }}</div>
+    {% endif %}
 
-    <button type="submit">Сохранить</button>
-</form>
+    <div class="imm-form-card">
 
+        <form method="post"
+              action="/users/update_role/{{ user.id }}/"
+              class="imm-form">
+
+            <div class="form-field">
+                <label>Логин</label>
+                <input type="text"
+                       name="username"
+                       value="{{ user.username }}"
+                       maxlength="50"
+                       required>
+            </div>
+
+            <div class="form-field">
+                <label>Роль</label>
+                <select name="role" required>
+                    <option value="guest" {% if user.role == 'guest' %}selected{% endif %}>guest</option>
+                    <option value="shift_leader" {% if user.role == 'shift_leader' %}selected{% endif %}>shift_leader</option>
+                    <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>admin</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label>Новый пароль</label>
+                <input type="password"
+                       name="password"
+                       placeholder="Оставь пустым, если не менять">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">
+                    Сохранить изменения
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Delete -->
+    <form method="post"
+          action="/users/delete/{{ user.id }}/"
+          class="delete-form"
+          onsubmit="return confirm('Вы уверены, что хотите удалить пользователя?');">
+
+        <button type="submit" class="danger-btn">
+            Удалить пользователя
+        </button>
+    </form>
+
+</div>
 {% endblock %}

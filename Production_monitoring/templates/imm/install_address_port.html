@@ -1,24 +1,34 @@
 {% extends "base.html" %}
 
-{% block title %}Установить адрес и порт для ТПА{% endblock %}
+{% block title %}Адрес и порт ТПА{% endblock %}
 
 {% block content %}
-<h2>Установка адреса и порта для ТПА</h2>
+<link rel="stylesheet" href="/static/css/imm-address.css">
 
-<a href="/imm/">← Назад к списку ТПА</a>
+<div class="imm-page">
 
-{% if error_message %}
-<p style="color:red; font-weight:bold;">⚠ {{ error_message }}</p>
-{% endif %}
+    <h2 class="imm-title">Установка адреса и порта для ТПА</h2>
 
-{% if imms %}
-<table border="1" cellpadding="5" cellspacing="0">
+    <!-- Навигация -->
+    <div class="form-actions">
+        <a href="/" class="imm-btn">Главная</a>
+        <a href="/imm/" class="imm-btn">Список ТПА</a>
+    </div>
+
+    {% if error_message %}
+        <div class="imm-error">
+            {{ error_message }}
+        </div>
+    {% endif %}
+
+    {% if imms %}
+<table class="imm-table">
     <thead>
         <tr>
             <th>Номер</th>
             <th>Название</th>
             <th>IP-адрес прессформы</th>
-            <th>Порт прессформы</th>
+            <th>Порт</th>
             <th>Действие</th>
         </tr>
     </thead>
@@ -28,14 +38,14 @@
             <td>{{ imm.number_imm }}</td>
             <td>{{ imm.name }}</td>
             <td>
-                <form method="post" action="/imm/{{ imm.id }}/set_address_port/">
+                <form method="post" action="/imm/{{ imm.id }}/set_address_port/" class="address-form">
                     <input type="text" name="mould_ip_address" value="{{ imm.mould_ip_address or '' }}" maxlength="15">
             </td>
             <td>
-                    <input type="number" name="mould_port" value="{{ imm.mould_port or '' }}" >
+                    <input type="number" name="mould_port" value="{{ imm.mould_port or '' }}">
             </td>
             <td>
-                    <button type="submit">Сохранить</button>
+                    <button type="submit" class="imm-btn">Сохранить</button>
                 </form>
             </td>
         </tr>
@@ -45,4 +55,7 @@
 {% else %}
 <p>ТПА пока нет в базе.</p>
 {% endif %}
+
+
+</div>
 {% endblock %}

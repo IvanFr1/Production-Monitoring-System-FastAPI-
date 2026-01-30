@@ -1,0 +1,174 @@
+/* ==========================
+   TITLE & MESSAGES
+========================== */
+
+.mould-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.msg-error {
+    color: #b3261e;
+    font-weight: 600;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.msg-success {
+    color: #137333;
+    font-weight: 600;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+/* ==========================
+   TABLE
+========================== */
+
+.mould-table-box {
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    margin-bottom: 25px;
+}
+
+.mould-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.mould-table thead th {
+    padding: 14px;
+    background: linear-gradient(135deg, #4f46e5, #2563eb);
+    color: #fff;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-align: left;
+}
+
+.mould-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e6e9ff;
+    vertical-align: middle;
+}
+
+.mould-table tr:hover {
+    background: #f3f5ff;
+}
+
+/* ==========================
+   TABLE COLUMN WIDTHS
+========================== */
+
+.mould-table th:nth-child(1),
+.mould-table td:nth-child(1) { width: 9%; }    /* ID */
+.mould-table th:nth-child(2),
+.mould-table td:nth-child(2) { width: 10%; }   /* Номер */
+.mould-table th:nth-child(3),
+.mould-table td:nth-child(3) { width: 25%; }   /* Название (шире) */
+.mould-table th:nth-child(4),
+.mould-table td:nth-child(4) { width: 12%; }   /* Собственник */
+.mould-table th:nth-child(5),
+.mould-table td:nth-child(5) { width: 12%; }   /* Производитель */
+.mould-table th:nth-child(6),
+.mould-table td:nth-child(6) { width: 12%; }   /* Год */
+.mould-table th:nth-child(7),
+.mould-table td:nth-child(7) { width: 10%; }   /* Гнезда */
+.mould-table th:nth-child(8),
+.mould-table td:nth-child(8) { width: 10%; }   /* Цикл */
+
+/* ==========================
+   INPUTS & SELECTS
+========================== */
+
+.mould-table td input,
+.mould-table td select {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #cfd4dc;
+    font-size: 0.9rem;
+    background: #fff;
+}
+
+
+/* ==========================
+   INPUTS & SELECTS
+========================== */
+
+.mould-table td input,
+.mould-table td select {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #cfd4dc;
+    font-size: 0.9rem;
+    background: #fff;
+}
+
+/* ==========================
+   BUTTONS
+========================== */
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.imm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    min-height: 38px;
+    border-radius: 6px;
+    border: 1px solid #6a11cb;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.imm-btn-secondary {
+    background: #e6e8ee;
+    border-color: #cfd4dc;
+    color: #222;
+}
+
+.imm-btn-danger {
+    background: #d93025;
+    border-color: #b3261e;
+}
+
+/* ==========================
+   DARK MODE
+========================== */
+
+@media (prefers-color-scheme: dark) {
+    .mould-page { color: #e0e0e0; }
+    .mould-table-box { background: #141414; }
+    .mould-table td { border-bottom: 1px solid #2a2a2a; }
+    .mould-table tr:hover { background: #1f2937; }
+    .mould-table td input,
+    .mould-table td select {
+        background: #121212;
+        color: #e0e0e0;
+        border: 1px solid #444;
+    }
+    .mould-table td input:focus,
+    .mould-table td select:focus { border-color: #4c8cff; }
+}

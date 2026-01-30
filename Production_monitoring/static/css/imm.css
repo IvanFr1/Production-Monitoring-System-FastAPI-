@@ -1,0 +1,271 @@
+/* ==========================
+   IMM page layout
+========================== */
+.imm-page {
+    text-align: left;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* ==========================
+   Action buttons (top menu)
+========================== */
+.imm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.imm-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.imm-actions a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    opacity: 0.95;
+}
+
+/* ==========================
+   Filter form
+========================== */
+.filter-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: center;
+    align-items: flex-end; /* Выровнять по нижнему краю для кнопки */
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-group label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #222;
+}
+
+@media (prefers-color-scheme: dark) {
+    .filter-group label {
+        color: #e0e0e0;
+    }
+}
+
+/* ==========================
+   Submit button inline
+========================== */
+.filter-submit {
+    display: flex;
+    align-items: flex-end; /* Чтобы кнопка выравнивалась с полями */
+    margin: 0; /* Убираем верхний отступ */
+}
+
+.filter-submit button {
+    padding: 8px 20px;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.filter-submit button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+
+/* ==========================
+   Statistics - Beautiful Cards
+========================== */
+.imm-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    flex: 1 1 220px; /* адаптивная ширина карточки */
+    min-width: 180px;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.3);
+}
+
+.stat-card h3 {
+    margin: 0 0 10px 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-card p {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.stat-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.stat-tag {
+    background: rgba(255,255,255,0.2);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    transition: background 0.2s;
+}
+
+.stat-tag:hover {
+    background: rgba(255,255,255,0.35);
+}
+
+/* Dark mode tweak */
+@media (prefers-color-scheme: dark) {
+    .stat-card {
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        color: #e0e0e0;
+    }
+    .stat-tag {
+        color: #e0e0e0;
+    }
+}
+
+
+/* ==========================
+   IMM TABLE – STRONG HEADER
+========================== */
+
+.imm-table-box {
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+/* Base table */
+.imm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+/* ===== HEADER ===== */
+.imm-table thead th {
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #4f46e5, #2563eb);
+    color: #ffffff;
+
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+
+    border-bottom: 3px solid rgba(255,255,255,0.25);
+}
+
+/* Cells */
+.imm-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #e6e9ff;
+    color: #2a2a2a;
+}
+
+/* Column accents */
+.col-num {
+    width: 70px;
+    font-weight: 800;
+    color: #4f46e5;
+}
+
+.col-name {
+    font-weight: 600;
+}
+
+/* Rows */
+.imm-row {
+    transition: background 0.15s ease;
+    cursor: pointer;
+}
+
+.imm-row:hover {
+    background: #f3f5ff;
+}
+
+/* ==========================
+   DARK MODE
+========================== */
+
+@media (prefers-color-scheme: dark) {
+    .imm-table-box {
+        background: #141414;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+    }
+
+    .imm-table thead th {
+        background: linear-gradient(135deg, #1e3a8a, #2563eb);
+        color: #f1f5ff;
+        border-bottom: 3px solid rgba(255,255,255,0.15);
+    }
+
+    .imm-table td {
+        color: #e5e7eb;
+        border-bottom: 1px solid #2a2a2a;
+    }
+
+    .col-num {
+        color: #93c5fd;
+    }
+
+    .imm-row:hover {
+        background: #1f2937;
+    }
+}
+
+
+

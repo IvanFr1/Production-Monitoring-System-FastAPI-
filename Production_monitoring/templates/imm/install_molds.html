@@ -3,77 +3,82 @@
 {% block title %}Установка прессформ на ТПА{% endblock %}
 
 {% block content %}
-<h2>Установка прессформ на ТПА</h2>
+<link rel="stylesheet" href="/static/css/imm-mould.css">
 
-<!-- Навигация -->
-<ul>
-    <li><a href="/">← Главная</a></li>
+<div class="imm-page">
 
-    {% if request.state.role in ["admin", "developer"] %}
-        <li><a href="/imm/create/">Добавить новый ТПА</a></li>
-        <li><a href="/imm/install_address_port">Установить адрес и порт для ТПА</a></li>
+    <h2 class="imm-title">Установка прессформ на ТПА</h2>
+
+    <!-- Две кнопки: Главная / Список ТПА -->
+    <div class="form-actions">
+        <a href="/" class="imm-btn">Главная</a>
+        <a href="/imm/" class="imm-btn">Список ТПА</a>
+    </div>
+
+    <!-- Всплывающие уведомления -->
+    {% if message %}
+    <div class="imm-success">{{ message }}</div>
     {% endif %}
-</ul>
+    {% if error_message %}
+    <div class="imm-error">{{ error_message }}</div>
+    {% endif %}
 
-<!-- Всплывающие уведомления -->
-{% if message %}
-<div style="padding: 10px; background-color: #d4edda; color: #155724; border-radius: 5px; margin-bottom: 15px;">
-    {{ message }}
+    {% if imms %}
+    <table class="imm-table">
+        <thead>
+            <tr>
+                <th class="col-number">№ ТПА</th>
+                <th class="col-name">Имя ТПА</th>
+                <th class="col-mould">Установленная прессформа</th>
+                <th class="col-action">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for imm in imms %}
+            <tr>
+                <td class="col-number">{{ imm.number_imm }}</td>
+                <td class="col-name">{{ imm.name }}</td>
+                <td class="col-mould">
+                    {% if imm.mould %}
+                        {{ imm.mould.name }} (№{{ imm.mould.number }})
+                    {% else %}
+                        — не установлена —
+                    {% endif %}
+                </td>
+                <td class="col-action">
+                    {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                        <!-- Установить прессформу -->
+                        <form action="/imm/{{ imm.id }}/install_mould" method="post" class="inline-form">
+                            <select name="mould_id" required>
+                                <option value="">Выберите прессформу</option>
+                                {% for mould in moulds %}
+                                    <option value="{{ mould.id }}">{{ mould.name }} (№{{ mould.number }})</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="imm-btn imm-btn-green">Установить</button>
+                        </form>
+
+                        <!-- Снять прессформу -->
+                        {% if imm.mould %}
+                        <form action="/imm/{{ imm.id }}/remove_mould" method="post" class="inline-form">
+                            <button type="submit" class="imm-btn imm-btn-red">Снять</button>
+                        </form>
+                        {% endif %}
+                    {% else %}
+                        {% if imm.mould %}
+                            {{ imm.mould.name }} (№{{ imm.mould.number }})
+                        {% else %}
+                            —
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p>ТПА пока нет в базе.</p>
+    {% endif %}
+
 </div>
-{% endif %}
-
-{% if error_message %}
-<div style="padding: 10px; background-color: #fff3cd; color: #856404; border-radius: 5px; margin-bottom: 15px;">
-    {{ error_message }}
-</div>
-{% endif %}
-
-<table border="1" cellpadding="5" cellspacing="0">
-    <tr>
-        <th>№ ТПА</th>
-        <th>Имя ТПА</th>
-        <th>Установленная прессформа</th>
-        <th>Действия</th>
-    </tr>
-    {% for imm in imms %}
-    <tr>
-        <td>{{ imm.number_imm }}</td>
-        <td>{{ imm.name }}</td>
-        <td>
-            {% if imm.mould %}
-                {{ imm.mould.name }} (№{{ imm.mould.number }})
-            {% else %}
-                — не установлена —
-            {% endif %}
-        </td>
-        <td>
-            {% if request.state.role in ["shift_leader", "admin", "developer"] %}
-                <!-- Сначала выбрать прессформу и установить -->
-                <form action="/imm/{{ imm.id }}/install_mould" method="post" style="display:inline;">
-                    <select name="mould_id" required>
-                        <option value="">Выберите прессформу</option>
-                        {% for mould in moulds %}
-                            <option value="{{ mould.id }}">{{ mould.name }} (№{{ mould.number }})</option>
-                        {% endfor %}
-                    </select>
-                    <button type="submit" style="color:green;">Установить</button>
-                </form>
-
-                <!-- Затем снять прессформу, если она установлена -->
-                {% if imm.mould %}
-                <form action="/imm/{{ imm.id }}/remove_mould" method="post" style="display:inline;">
-                    <button type="submit" style="color:red;">Снять</button>
-                </form>
-                {% endif %}
-            {% else %}
-                {% if imm.mould %}
-                    {{ imm.mould.name }} (№{{ imm.mould.number }})
-                {% else %}
-                    —
-                {% endif %}
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-</table>
 {% endblock %}

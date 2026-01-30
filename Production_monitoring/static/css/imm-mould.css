@@ -1,0 +1,138 @@
+/* ==========================
+   IMM Mould Page
+========================== */
+.imm-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    text-align: left;
+}
+
+.imm-title {
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* Action buttons */
+.form-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.form-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 18px;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.form-actions a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    opacity: 0.95;
+}
+
+/* ==========================
+   Notifications
+========================== */
+.imm-success {
+    padding: 10px;
+    background-color: #d4edda;
+    color: #155724;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.imm-error {
+    padding: 10px;
+    background-color: #fff3cd;
+    color: #856404;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+/* ==========================
+   Table
+========================== */
+.imm-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.95rem;
+}
+
+.imm-table th,
+.imm-table td {
+    border: 1px solid #ddd;
+    padding: 10px 8px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.imm-table th {
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    font-weight: 600;
+}
+
+.col-number { width: 70px; }
+.col-name { width: 200px; }
+.col-mould { width: 400px; }
+.col-action { width: 250px; }
+
+/* Inline forms in table */
+.inline-form {
+    display: inline-block;
+    margin: 0 2px;
+}
+
+.inline-form select {
+    padding: 5px 6px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    font-size: 0.9rem;
+}
+
+/* Buttons */
+.imm-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.imm-btn-green { background-color: #28a745; color: #fff; }
+.imm-btn-red { background-color: #dc3545; color: #fff; }
+
+.imm-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+}
+
+/* ==========================
+   Dark mode
+========================== */
+@media (prefers-color-scheme: dark) {
+    .imm-page { background-color: #121212; color: #e0e0e0; }
+    .imm-table { background-color: #1e1e1e; color: #e0e0e0; }
+    .imm-table th { background: linear-gradient(135deg, #203a43, #2c5364); }
+    .imm-table td { border-color: #333; }
+    .inline-form select { background-color: #2a2a2a; color: #e0e0e0; border-color: #555; }
+    .form-actions a { box-shadow: 0 3px 8px rgba(0,0,0,0.5); }
+    .form-actions a:hover { box-shadow: 0 6px 14px rgba(0,0,0,0.7); }
+}

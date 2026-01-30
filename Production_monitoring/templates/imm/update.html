@@ -3,18 +3,25 @@
 {% block title %}Редактировать ТПА{% endblock %}
 
 {% block content %}
-<h2>Редактировать ТПА {{ imm.number_imm }}</h2>
+<link rel="stylesheet" href="/static/css/imm_update.css">
 
-<!-- Блок сообщений об ошибках/успехе -->
+<h2 class="imm-title">Редактировать ТПА №{{ imm.number_imm }}</h2>
+
+<div class="imm-actions">
+    <a href="/" class="imm-btn">Главная</a>
+    <a href="/imm/" class="imm-btn">К списку ТПА</a>
+</div>
+
 {% if error_message %}
-    <p style="color: red;">{{ error_message }}</p>
+    <p class="msg-error">{{ error_message }}</p>
 {% endif %}
 {% if success_message %}
-    <p style="color: green;">{{ success_message }}</p>
+    <p class="msg-success">{{ success_message }}</p>
 {% endif %}
 
 <form method="post">
-    <table border="1" cellpadding="5" cellspacing="0">
+
+    <table class="imm-edit-table">
         <thead>
             <tr>
                 <th>Номер</th>
@@ -26,8 +33,12 @@
         </thead>
         <tbody>
             <tr>
-                <td><input type="number" name="number_imm" value="{{ imm.number_imm }}" required></td>
-                <td><input type="text" name="name" value="{{ imm.name }}" required></td>
+                <td>
+                    <input type="number" name="number_imm" value="{{ imm.number_imm }}" required>
+                </td>
+                <td>
+                    <input type="text" name="name" value="{{ imm.name }}" required>
+                </td>
                 <td>
                     <select name="type_imm" required>
                         <option value="Гидравлическая" {% if imm.type_imm == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
@@ -35,19 +46,32 @@
                         <option value="Гибрид" {% if imm.type_imm == 'Гибрид' %}selected{% endif %}>Гибрид</option>
                     </select>
                 </td>
-                <td><input type="number" name="tonnage_imm" value="{{ imm.tonnage_imm }}" required></td>
-                <td><input type="number" name="manufacture_year_imm" value="{{ imm.manufacture_year_imm }}" required></td>
+                <td>
+                    <input type="number" name="tonnage_imm" value="{{ imm.tonnage_imm }}" required>
+                </td>
+                <td>
+                    <input type="number" name="manufacture_year_imm" value="{{ imm.manufacture_year_imm }}" required>
+                </td>
             </tr>
         </tbody>
     </table>
-    <br>
-    <button type="submit">Сохранить</button>
-    <a href="/imm/">Назад</a>
+
+    <div class="form-actions">
+        <button type="submit" class="imm-btn">Сохранить</button>
+        <a href="/imm/" class="imm-btn imm-btn-secondary">Отмена</a>
+    </div>
+
 </form>
 
-<hr>
-
-<form method="post" action="/imm/{{ imm.id }}/delete/" onsubmit="return confirm('Вы уверены, что хотите удалить этот ТПА?');">
-    <button type="submit" style="color: red;">Удалить</button>
+<form
+    method="post"
+    action="/imm/{{ imm.id }}/delete/"
+    onsubmit="return confirm('Удалить этот ТПА?');"
+    class="delete-form"
+>
+    <button type="submit" class="imm-btn imm-btn-danger">
+        Удалить ТПА
+    </button>
 </form>
+
 {% endblock %}

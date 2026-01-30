@@ -1,55 +1,146 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мониторинг производства</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
 
-{% block title %}Обзор производства{% endblock %}
-{% block body_class %}dashboard-page{% endblock %}
-{% block main_class %}dashboard-fullwidth{% endblock %}
+<div class="dashboard">
 
-{% block extra_head %}
-<link rel="stylesheet" href="/static/css/dashboard.css">
-{% endblock %}
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <h1>Мониторинг производства</h1>
+        </div>
 
-{% block content %}
-<div class="dashboard-header">
-    <h2>Обзор производства</h2>
+        <div class="header-actions">
+            <a href="/" class="btn">Главная</a>
+            {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+                <a href="/imm/install_molds" class="btn">Установить прессформу</a>
+                <a href="/imm/install_loaders" class="btn">Установить загрузчик</a>
+            {% endif %}
+        </div>
 
-    <a href="/">← Главная</a></li>
-    
-</div>
+        <div class="header-user">
+            <span class="user-name">👤 {{ request.state.user }}</span>
+            <a href="/users/logout/" class="btn logout-btn">Выйти</a>
+        </div>
+    </header>
 
+    <!-- Статистика загрузки производства -->
+    <section class="dashboard-stats">
 
-<!-- Обёртка для grid, чтобы main оставался flex -->
-<div class="dashboard-grid-wrapper">
-    <div class="dashboard-grid">
-        {% for imm in imms %}
-        <div class="dashboard-card">
-            <h3>ТПА №{{ imm.number_imm }}</h3>
+        <div class="stat-card">
+            <div class="stat-label">Всего ТПА</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
 
-            <div class="section">
-                <strong>Прессформа:</strong><br>
-                {% if imm.mould %}
-                    {{ imm.mould.name }} {{ imm.mould.number }}
-                {% else %}
-                    — не установлена —
-                {% endif %}
-            </div>
+        <div class="stat-card stat-working">
+            <div class="stat-label">Работают</div>
+            <div class="stat-value">{{ stats.working }}</div>
+        </div>
 
-            <div class="section">
-                <strong>Загрузчики:</strong>
-                {% if imm.loaders %}
-                    <ul>
-                    {% for loader in imm.loaders %}
-                        <li>
-                            <span class="loader-active"></span>
-                            {{ loader.name }} {{ loader.additive }} {{ loader.color }}
-                        </li>
-                    {% endfor %}
-                    </ul>
-                {% else %}
-                    — нет —
-                {% endif %}
+        <div class="stat-card stat-load">
+            <div class="stat-label">Загрузка производства</div>
+            <div class="stat-value">{{ stats.load_percent }}%</div>
+
+            <div class="progress-bar">
+                <div
+                    class="progress-fill"
+                    style="width: {{ stats.load_percent }}%;">
+                </div>
             </div>
         </div>
+
+    </section>
+
+
+
+    <!-- Grid карточек -->
+    <section class="dashboard-grid">
+        {% for imm in imms %}
+        <div class="dashboard-card" id="imm-{{ imm.id }}">
+
+            <div class="card-title" id="title-{{ imm.id }}">
+                ТПА №{{ imm.number_imm }} {{ imm.name }}
+            </div>
+
+            <div class="card-section">
+                <div class="label">Прессформа</div>
+                <div class="value" id="mould-{{ imm.id }}">
+                    {% if imm.mould %}
+                        {{ imm.mould.name }} {{ imm.mould.number }}
+                    {% else %}
+                        — не установлена —
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-section">
+                <div class="label">Время цикла</div>
+                <div class="cycle-time" id="cycle-{{ imm.id }}">—</div>
+            </div>
+
+            <div class="card-section">
+                <div class="label">Загрузчики</div>
+                {% if imm.loaders %}
+                <ul class="loader-list">
+                    {% for loader in imm.loaders %}
+                    <li id="loader-{{ loader.id }}">
+                        {{ loader.name }} {{ loader.additive }} {{ loader.color }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="value">— нет —</div>
+                {% endif %}
+            </div>
+
+        </div>
         {% endfor %}
-    </div>
+    </section>
+
 </div>
-{% endblock %}
+
+<script>
+const ws = new WebSocket(`ws://${location.host}/ws/dashboard`);
+
+ws.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+
+    data.forEach(imm => {
+        // карточка ТПА
+        const titleEl = document.getElementById(`title-${imm.id}`);
+        if(titleEl) titleEl.style.backgroundColor = imm.working ? "#22c55e" : "#ef4444";
+
+        // прессформа (цвет текста)
+        const mouldEl = document.getElementById(`mould-${imm.id}`);
+        if(mouldEl) mouldEl.style.color = imm.working ? "#16a34a" : "#dc2626";
+
+        // время цикла
+        const cycleEl = document.getElementById(`cycle-${imm.id}`);
+        if(cycleEl) {
+            if(imm.cycle_time) {
+                cycleEl.textContent = imm.cycle_time.toFixed(2) + " сек";
+            } else {
+                cycleEl.textContent = "—";
+            }
+            cycleEl.style.color = imm.working ? "#16a34a" : "#dc2626";
+        }
+
+        // загрузчики — весь текст li подсвечивается
+        imm.loaders.forEach(loader => {
+            const loaderLi = document.getElementById(`loader-${loader.id}`);
+            if(loaderLi) {
+                loaderLi.style.color = loader.working ? "#16a34a" : "#dc2626";
+            }
+        });
+    });
+};
+</script>
+
+</body>
+</html>

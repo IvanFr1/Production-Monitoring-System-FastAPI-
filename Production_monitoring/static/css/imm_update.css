@@ -1,0 +1,205 @@
+/* ==========================
+   Common
+========================== */
+
+.imm-title {
+    margin-bottom: 15px;
+}
+
+/* ==========================
+   Buttons (shared style)
+========================== */
+
+.imm-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+
+    justify-content: center;   /* центр */
+    margin-bottom: 20px;
+}
+
+
+.imm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 8px 16px;
+    min-height: 38px;
+
+    border-radius: 6px;
+    border: 1px solid #6a11cb;
+
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.imm-btn:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+}
+
+.imm-btn-secondary {
+    background: #e6e8ee;
+    border-color: #cfd4dc;
+    color: #222;
+}
+
+.imm-btn-secondary:hover {
+    background: #d7dae3;
+}
+
+.imm-btn-danger {
+    background: #d93025;
+    border-color: #b3261e;
+}
+
+.imm-btn-danger:hover {
+    background: #b3261e;
+}
+
+/* ==========================
+   Messages
+========================== */
+
+.msg-error {
+    color: #b3261e;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.msg-success {
+    color: #137333;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+/* ==========================
+   Edit table (LIGHT)
+========================== */
+
+.imm-edit-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    margin-bottom: 20px;
+}
+
+.imm-edit-table thead th {
+    background: #f0f2f7;
+    font-weight: 700;
+    padding: 12px;
+    border-bottom: 2px solid #d0d5dd;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.imm-edit-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e1e4ea;
+}
+
+/* фикс ширины для типа */
+.imm-edit-table th:nth-child(3),
+.imm-edit-table td:nth-child(3) {
+    min-width: 180px;
+}
+
+/* inputs */
+.imm-edit-table input,
+.imm-edit-table select {
+    width: 100%;
+    min-width: 100%;
+    height: 36px;
+
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #cfd4dc;
+
+    font-size: 0.95rem;
+    background: #fff;
+}
+
+.imm-edit-table select {
+    white-space: nowrap;
+}
+
+.imm-edit-table input:focus,
+.imm-edit-table select:focus {
+    outline: none;
+    border-color: #2575fc;
+}
+
+/* ==========================
+   Actions
+========================== */
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+
+    justify-content: center;   /* центр по горизонтали */
+    flex-wrap: wrap;           /* на всякий случай */
+}
+
+
+/* ==========================
+   Delete
+========================== */
+
+.delete-form {
+    margin-top: 10px;
+}
+
+/* ==========================
+   DARK MODE (как другие таблицы)
+========================== */
+
+@media (prefers-color-scheme: dark) {
+
+    .imm-edit-table {
+        background: #1e1e1e;
+        color: #e0e0e0;
+    }
+
+    .imm-edit-table thead th {
+        background: #2a2a2a;
+        border-bottom: 2px solid #3a3a3a;
+        color: #f0f0f0;
+    }
+
+    .imm-edit-table td {
+        border-bottom: 1px solid #333;
+    }
+
+    .imm-edit-table input,
+    .imm-edit-table select {
+        background: #121212;
+        color: #e0e0e0;
+        border: 1px solid #444;
+    }
+
+    .imm-edit-table input:focus,
+    .imm-edit-table select:focus {
+        border-color: #4c8cff;
+    }
+
+    .imm-btn-secondary {
+        background: #2a2a2a;
+        border-color: #444;
+        color: #e0e0e0;
+    }
+
+    .imm-btn-secondary:hover {
+        background: #333;
+    }
+}

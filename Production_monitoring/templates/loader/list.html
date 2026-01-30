@@ -3,106 +3,141 @@
 {% block title %}Список Загрузчиков{% endblock %}
 
 {% block content %}
-<h2>Список Загрузчиков</h2>
+<link rel="stylesheet" href="/static/css/loader-list.css">
 
-<ul>
-    <li><a href="/">← Главная</a></li>
+<div class="mould-page">
 
-    {% if request.state.role in ["admin", "developer"] %}
-        <li><a href="/loaders/create/">Добавить новый Загрузчик</a></li>
+    <h2 class="mould-title">Список Загрузчиков</h2>
+
+    <!-- Action buttons -->
+    <div class="mould-actions">
+        <a href="/" class="primary-btn">Главная</a>
+        {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+            <a href="/imm/" class="primary-btn">Список ТПА</a>
+            <a href="/mould/" class="primary-btn">Список прессформ</a>
+        {% endif %}
+        {% if request.state.role in ["admin", "developer"] %}
+            <a href="/loaders/create/" class="primary-btn">Добавить новый Загрузчик</a>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-wrapper">
+        <form method="get" action="/loaders/" class="filter-form">
+
+            <div class="filter-group">
+                <label>Название</label>
+                <input type="text" name="name" value="{{ request.query_params.get('name','') }}">
+            </div>
+
+            <div class="filter-group">
+                <label>Тип</label>
+                <select name="type_loader">
+                    <option value="">Все</option>
+                    <option value="Гравиметрический" {% if request.query_params.get('type_loader') == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
+                    <option value="Волюметрический" {% if request.query_params.get('type_loader') == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Добавка</label>
+                <select name="additive">
+                    <option value="">Все</option>
+                    {% for addit in additive_options %}
+                        <option value="{{ addit }}" {% if request.query_params.get('additive') == addit|string %}selected{% endif %}>{{ addit }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Краситель</label>
+                <select name="color">
+                    <option value="">Все</option>
+                    {% for col_r in color_options %}
+                        <option value="{{ col_r }}" {% if request.query_params.get('color') == col_r|string %}selected{% endif %}>{{ col_r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-submit">
+                <button type="submit" class="primary-btn">Применить</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistics -->
+    <div class="mould-stats">
+        <div class="mould-stat-card">
+            <h3>Всего Загрузчиков</h3>
+            <p>{{ total_count }}</p>
+        </div>
+
+        <div class="mould-stat-card">
+            <h3>По типам</h3>
+            <div class="mould-stat-tags">
+                {% for type, count in type_stats %}
+                    <span class="mould-stat-tag">{{ type }}: {{ count }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="mould-stat-card">
+            <h3>По добавкам</h3>
+            <div class="mould-stat-tags">
+                {% for addit, count in additive_stats %}
+                    <span class="mould-stat-tag">{{ addit }}: {{ count }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="mould-stat-card">
+            <h3>По красителю</h3>
+            <div class="mould-stat-tags">
+                {% for color_t, count in color_stats %}
+                    <span class="mould-stat-tag">{{ color_t }}: {{ count }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    {% if loaders %}
+    <div class="mould-table-box">
+        <table class="mould-table">
+            <thead>
+                <tr>
+                    <th>Номер</th>
+                    <th>Название</th>
+                    <th>Тип</th>
+                    <th>Добавка</th>
+                    <th>Краситель</th>
+                    <th>Процент ввода красителя</th>
+                    <th>Процент ввода добавки</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loader in loaders %}
+                <tr class="mould-row
+                    {% if request.state.role in ['admin', 'developer'] %}mould-row-clickable{% endif %}"
+                    {% if request.state.role in ['admin', 'developer'] %}
+                        onclick="window.location.href='/loaders/{{ loader.id }}/update/'"
+                    {% endif %}
+                >
+                    <td>{{ loader.id }}</td>
+                    <td>{{ loader.name }}</td>
+                    <td>{{ loader.type_loader }}</td>
+                    <td>{{ loader.additive }}</td>
+                    <td>{{ loader.color }}</td>
+                    <td>{{ loader.color_percent }}</td>
+                    <td>{{ loader.additive_percent }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-text">Загрузчиков пока нет в базе.</p>
     {% endif %}
-</ul>
 
-<!-- Фильтры -->
-<form method="get" action="/loaders/">
-    Название: <input type="text" name="name" value="{{ request.query_params.get('name','') }}">
-    
-    Тип: 
-    <select name="type_loader">
-        <option value="">Все</option>
-        <option value="Гравиметрический" {% if request.query_params.get('type_loader') == 'Гравиметрический' %}selected{% endif %}>Гравиметрический</option>
-        <option value="Волюметрический" {% if request.query_params.get('type_loader') == 'Волюметрический' %}selected{% endif %}>Волюметрический</option>
-    </select>
-
-    Добавка:
-    <select name="additive">
-        <option value="">Все</option>
-        {% for addit in additive_options %}
-            <option value="{{ addit }}" {% if request.query_params.get('additive') == addit|string %}selected{% endif %}>{{ addit }}</option>
-        {% endfor %}
-    </select>
-
-    Краситель:
-    <select name="color">
-        <option value="">Все</option>
-        {% for col_r in color_options %}
-            <option value="{{ col_r }}" {% if request.query_params.get('color') == col_r|string %}selected{% endif %}>{{ col_r }}</option>
-        {% endfor %}
-    </select>
-
-    <button type="submit">Применить</button>
-</form>
-
-<h3>Статистика</h3>
-<p>Всего Загрузчиков: {{ total_count }}</p>
-
-<p>По типам:</p>
-<ul>
-    {% for type, count in type_stats %}
-        <li>{{ type }}: {{ count }}</li>
-    {% endfor %}
-</ul>
-
-<p>По добавкам:</p>
-<ul>
-    {% for addit, count in additive_stats %}
-        <li>{{ addit }} : {{ count }}</li>
-    {% endfor %}
-</ul>
-
-<p>По красителю:</p>
-<ul>
-    {% for color_t, count in color_stats %}
-        <li>{{ color_t }} т: {{ count }}</li>
-    {% endfor %}
-</ul>
-
-<!-- Таблица -->
-{% if loaders %}
-<table border="1" cellpadding="5" cellspacing="0">
-    <thead>
-        <tr>
-            <th>Номер</th>
-            <th>Название</th>
-            <th>Тип</th>
-            <th>Добавка</th>
-            <th>Краситель</th>
-            <th>Процент ввода красителя</th>
-            <th>Процент ввода добавки</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for loader in loaders %}
-        <tr>
-            <td>
-                {% if request.state.role in ["admin", "developer"] %}
-                    <a href="/loaders/{{ loader.id }}/update/">{{ loader.id }}</a>
-                {% else %}
-                    {{ loader.id }}
-                {% endif %}
-            </td>
-            <td>{{ loader.name }}</td>
-            <td>{{ loader.type_loader }}</td>
-            <td>{{ loader.additive }}</td>
-            <td>{{ loader.color }}</td>
-            <td>{{ loader.color_percent }}</td>
-            <td>{{ loader.additive_percent }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<p>Загрузчиков пока нет в базе.</p>
-{% endif %}
-
+</div>
 {% endblock %}

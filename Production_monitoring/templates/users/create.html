@@ -3,25 +3,60 @@
 {% block title %}Создать пользователя{% endblock %}
 
 {% block content %}
-<h2>Создать пользователя</h2>
+<link rel="stylesheet" href="/static/css/user_create.css">
 
-<ul>
-    <li><a href="/users/list">← К списку пользователей</a></li>
-</ul>
+<div class="imm-page">
 
-{% if error_message %}
-<p style="color:red;">{{ error_message }}</p>
-{% endif %}
+    <h2>Создать пользователя</h2>
 
-<form method="post" action="/users/create/">
-    Имя: <input type="text" name="username" maxlength="50" required value="{{ username|default('') }}"><br>
-    Пароль: <input type="password" name="password" required><br>
-    Роль:
-    <select name="role">
-        <option value="guest">guest</option>
-        <option value="shift_leader">shift_leader</option>
-        <option value="admin">admin</option>
-    </select><br>
-    <button type="submit">Создать</button>
-</form>
+    <!-- Navigation -->
+    <div class="mould-actions">
+        <a href="/users/list" class="primary-btn">К списку пользователей</a>
+    </div>
+
+    {% if error_message %}
+        <div class="form-message error">{{ error_message }}</div>
+    {% endif %}
+
+    <div class="imm-form-card">
+
+        <form method="post"
+              action="/users/create/"
+              class="imm-form">
+
+            <div class="form-field">
+                <label>Имя пользователя</label>
+                <input type="text"
+                       name="username"
+                       maxlength="50"
+                       required
+                       value="{{ username | default('') }}">
+            </div>
+
+            <div class="form-field">
+                <label>Пароль</label>
+                <input type="password"
+                       name="password"
+                       required>
+            </div>
+
+            <div class="form-field">
+                <label>Роль</label>
+                <select name="role" required>
+                    <option value="guest">guest</option>
+                    <option value="shift_leader">shift_leader</option>
+                    <option value="admin">admin</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">
+                    Создать пользователя
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
 {% endblock %}

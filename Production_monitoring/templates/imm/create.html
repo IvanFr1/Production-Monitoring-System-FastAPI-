@@ -3,35 +3,74 @@
 {% block title %}Добавить ТПА{% endblock %}
 
 {% block content %}
-<h2>Добавить новый ТПА</h2>
+<link rel="stylesheet" href="/static/css/imm.css">
+<link rel="stylesheet" href="/static/css/imm_create.css">
 
-<a href="/imm/">← Назад к списку ТПА</a>
+<div class="imm-page">
 
-{% if request.state.role in ["admin", "developer"] %}
-    <!-- Блок сообщений об ошибках/успехе -->
-    {% if error_message %}
-        <p style="color: red;">{{ error_message }}</p>
+    <h2>Добавить новый ТПА</h2>
+
+    <!-- Navigation buttons -->
+    <div class="imm-actions">
+        <a href="/">Главная</a>
+        <a href="/imm/">К списку ТПА</a>
+    </div>
+
+    {% if request.state.role in ["admin", "developer"] %}
+
+        {% if error_message %}
+            <div class="form-message error">{{ error_message }}</div>
+        {% endif %}
+
+        {% if success_message %}
+            <div class="form-message success">{{ success_message }}</div>
+        {% endif %}
+
+        <div class="imm-form-card">
+            <form action="/imm/create/" method="post" class="imm-form">
+
+                <div class="form-field">
+                    <label>Номер ТПА</label>
+                    <input type="number" name="number_imm"
+                           value="{{ number_imm | default('') }}" required>
+                </div>
+
+                <div class="form-field">
+                    <label>Название</label>
+                    <input type="text" name="name"
+                           value="{{ name | default('') }}" required>
+                </div>
+
+                <div class="form-field">
+                    <label>Тип</label>
+                    <select name="type_imm" required>
+                        <option value="Гидравлическая" {% if type_imm == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
+                        <option value="Электрическая" {% if type_imm == 'Электрическая' %}selected{% endif %}>Электрическая</option>
+                        <option value="Гибрид" {% if type_imm == 'Гибрид' %}selected{% endif %}>Гибрид</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Тоннаж</label>
+                    <input type="number" name="tonnage_imm"
+                           value="{{ tonnage_imm | default('') }}" required>
+                </div>
+
+                <div class="form-field">
+                    <label>Год выпуска</label>
+                    <input type="number" name="manufacture_year_imm"
+                           value="{{ manufacture_year_imm | default('') }}" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="primary-btn">
+                        Добавить ТПА
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
     {% endif %}
-    {% if success_message %}
-        <p style="color: green;">{{ success_message }}</p>
-    {% endif %}
-
-    <!-- Форма добавления ТПА -->
-    <form action="/imm/create/" method="post">
-        <p><label>Номер ТПА:<br><input type="number" name="number_imm" value="{{ number_imm | default('') }}" required></label></p>
-        <p><label>Название:<br><input type="text" name="name" value="{{ name | default('') }}" required></label></p>
-        <p>
-            <label>Тип:<br>
-                <select name="type_imm" required>
-                    <option value="Гидравлическая" {% if type_imm == 'Гидравлическая' %}selected{% endif %}>Гидравлическая</option>
-                    <option value="Электрическая" {% if type_imm == 'Электрическая' %}selected{% endif %}>Электрическая</option>
-                    <option value="Гибрид" {% if type_imm == 'Гибрид' %}selected{% endif %}>Гибрид</option>
-                </select>
-            </label>
-        </p>
-        <p><label>Тоннаж:<br><input type="number" name="tonnage_imm" value="{{ tonnage_imm | default(0) }}" required></label></p>
-        <p><label>Год выпуска:<br><input type="number" name="manufacture_year_imm" value="{{ manufacture_year_imm | default(0) }}" required></label></p>
-        <p><button type="submit">Добавить ТПА</button></p>
-    </form>
-{% endif %}
+</div>
 {% endblock %}

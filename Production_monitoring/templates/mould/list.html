@@ -1,96 +1,142 @@
 {% extends "base.html" %}
 
-{% block title %}Список Прессформ{% endblock %}
+{% block title %}Список прессформ{% endblock %}
 
 {% block content %}
-<h2>Список Прессформ</h2>
+<link rel="stylesheet" href="/static/css/mould-list.css">
 
-<ul>
-    <li><a href="/">← Главная</a></li>
-    {% if request.state.role in ["shift_leader", "admin", "developer"] %}
-        <li><a href="/imm/install_molds">Установить прессформу на ТПА</a></li>
-        <li><a href="/imm/install_loaders">Установить загрузчик на ТПА</a></li>
-    {% endif %}
-    {% if request.state.role in ["admin", "developer"] %}
-        <li><a href="/mould/create/">Добавить новую Прессформу</a></li>
-    {% endif %}
-</ul>
+<div class="mould-page">
 
-<form method="get" action="/mould/">
-    Название: <input type="text" name="name" value="{{ request.query_params.get('name', '') }}">
+    <h2 class="mould-title">Список прессформ</h2>
 
-    Собственник:
-    <select name="owner">
-        <option value="">Все</option>
-        {% for own, _ in owner_stats %}
-            <option value="{{ own }}" {% if request.query_params.get('owner') == own %}selected{% endif %}>{{ own }}</option>
-        {% endfor %}
-    </select>
+    <!-- Action buttons -->
+    <div class="mould-actions">
+        <a href="/">Главная</a>
 
-    Год выпуска:
-    <select name="manufacture_year">
-        <option value="">Все</option>
-        {% for year in year_options %}
-            <option value="{{ year }}" {% if request.query_params.get('manufacture_year') == year|string %}selected{% endif %}>{{ year }}</option>
-        {% endfor %}
-    </select>
+        {% if request.state.role in ["shift_leader", "admin", "developer"] %}
+            <a href="/imm/">Список ТПА</a>
+            <a href="/loaders/">Список загрузчиков</a>
+        {% endif %}
 
-    Производитель прессформ:
-    <select name="moldmaker">
-        <option value="">Все</option>
-        {% for moldm in moldmaker_options %}
-            <option value="{{ moldm }}" {% if request.query_params.get('moldmaker', '') == moldm %}selected{% endif %}>{{ moldm }}</option>
-        {% endfor %}
-    </select>
+        {% if request.state.role in ["admin", "developer"] %}
+            <a href="/mould/create/">Добавить прессформу</a>
+        {% endif %}
+    </div>
 
-    <button type="submit">Применить</button>
-</form>
+    <!-- Filters -->
+    <div class="filter-wrapper">
+        <form method="get" action="/mould/" class="filter-form">
 
-<h3>Статистика</h3>
-<p>Всего Прессформ: {{ total_count }}</p>
-<p>По собственникам:</p>
-<ul>
-    {% for own, count in owner_stats %}
-        <li>{{ own }}: {{ count }}</li>
-    {% endfor %}
-</ul>
+            <div class="filter-group">
+                <label>Название</label>
+                <input type="text" name="name" value="{{ request.query_params.get('name', '') }}">
+            </div>
 
-{% if molds %}
-<table border="1" cellpadding="5" cellspacing="0">
-    <thead>
-        <tr>
-            <th>id</th>
-            <th>Номер</th>
-            <th>Название</th>
-            <th>Собственник</th>
-            <th>Производитель</th>
-            <th>Год производства</th>
-            <th>Номинальное количество гнезд</th>
-            <th>Номинальное время цикла</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for mold in molds %}
-        <tr>
-            <td>
-                {% if request.state.role in ["admin", "developer"] %}
-                    <a href="/mould/{{ mold.id }}/update/">{{ mold.id }}</a>
-                {% else %}
-                    {{ mold.id }}
+            <div class="filter-group">
+                <label>Собственник</label>
+                <select name="owner">
+                    <option value="">Все</option>
+                    {% for own, _ in owner_stats %}
+                        <option value="{{ own }}" {% if request.query_params.get('owner') == own %}selected{% endif %}>
+                            {{ own }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Год выпуска</label>
+                <select name="manufacture_year">
+                    <option value="">Все</option>
+                    {% for year in year_options %}
+                        <option value="{{ year }}" {% if request.query_params.get('manufacture_year') == year|string %}selected{% endif %}>
+                            {{ year }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Производитель</label>
+                <select name="moldmaker">
+                    <option value="">Все</option>
+                    {% for m in moldmaker_options %}
+                        <option value="{{ m }}" {% if request.query_params.get('moldmaker') == m %}selected{% endif %}>
+                            {{ m }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-submit">
+                <button type="submit">Применить</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistics -->
+    <div class="mould-stats">
+
+        <div class="mould-stat-card">
+            <h3>Всего прессформ</h3>
+            <p>{{ total_count }}</p>
+        </div>
+
+        <div class="mould-stat-card">
+            <h3>По собственникам</h3>
+            <div class="mould-stat-tags">
+                {% for own, count in owner_stats %}
+                    <span class="mould-stat-tag">{{ own }}: {{ count }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Table -->
+    {% if molds %}
+    <div class="mould-table-box">
+        <table class="mould-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Номер</th>
+                    <th>Название</th>
+                    <th>Собственник</th>
+                    <th>Производитель</th>
+                    <th>Год</th>
+                    <th>Гнезда</th>
+                    <th>Цикл</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for mold in molds %}
+            <tr class="mould-row
+                {% if request.state.role in ['admin', 'developer'] %}
+                    mould-row-clickable
                 {% endif %}
-            </td>
-            <td>{{ mold.number }}</td>
-            <td>{{ mold.name }}</td>
-            <td>{{ mold.owner }}</td>
-            <td>{{ mold.moldmaker }}</td>
-            <td>{{ mold.manufacture_year }}</td>
-            <td>{{ mold.nominal_cavities }}</td>
-            <td>{{ mold.nominal_cycle_time }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<p>Прессформ пока нет в базе.</p>
-{% endif %}
+            "
+            {% if request.state.role in ['admin', 'developer'] %}
+                onclick="window.location.href='/mould/{{ mold.id }}/update/'"
+            {% endif %}
+            >
+                <td>{{ mold.id }}</td>
+                <td>{{ mold.number }}</td>
+                <td>{{ mold.name }}</td>
+                <td>{{ mold.owner }}</td>
+                <td>{{ mold.moldmaker }}</td>
+                <td>{{ mold.manufacture_year }}</td>
+                <td>{{ mold.nominal_cavities }}</td>
+                <td>{{ mold.nominal_cycle_time }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+    {% else %}
+        <p class="empty-text">Прессформ пока нет в базе.</p>
+    {% endif %}
+
+</div>
 {% endblock %}

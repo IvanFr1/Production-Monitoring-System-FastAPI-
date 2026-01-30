@@ -16,6 +16,11 @@ class Loader(Base):
     color = Column(String(30), nullable=False)
     additive_percent = Column(Integer, nullable=True, index=True)
     color_percent = Column(Integer, nullable=True, index=True)
-    imm_id = Column(Integer, ForeignKey('imm.id'), nullable=True)
 
+    # ---- связь с IMM ----
+    imm_id = Column(Integer, ForeignKey('imm.id'), nullable=True)
     imm = relationship('IMM', back_populates='loaders')
+
+    # ---- IP и порт ----
+    loader_ip_address = Column(String(15), nullable=True)
+    loader_port = Column(Integer, nullable=True)

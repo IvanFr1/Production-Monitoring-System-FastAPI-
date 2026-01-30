@@ -1,4 +1,8 @@
-# Byte-compiled / optimized / DLL files
+# ============================================================
+# Python
+# ============================================================
+
+# Byte-compiled / optimized
 __pycache__/
 *.py[cod]
 *$py.class
@@ -6,7 +10,22 @@ __pycache__/
 # C extensions
 *.so
 
-# Distribution / packaging
+# ============================================================
+# Virtual environments
+# ============================================================
+
+.env
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# ============================================================
+# Packaging / build
+# ============================================================
+
 .Python
 build/
 develop-eggs/
@@ -25,17 +44,17 @@ wheels/
 *.egg
 MANIFEST
 
+# ============================================================
 # PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+# ============================================================
+
 *.manifest
 *.spec
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+# ============================================================
+# Tests / coverage
+# ============================================================
 
-# Unit test / coverage reports
 htmlcov/
 .tox/
 .coverage
@@ -47,76 +66,88 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
-# Translations
-*.mo
-*.pot
+# ============================================================
+# Logs / databases
+# ============================================================
 
-# Django stuff:
 *.log
-local_settings.py
 db.sqlite3
 
-# Flask stuff:
+# ============================================================
+# Framework-specific
+# ============================================================
+
+# Django
+local_settings.py
+static_collected/
+
+# Flask
 instance/
-.webassets-cache
+.webassets-cache/
 
-# Scrapy stuff:
-.scrapy
+# Scrapy
+.scrapy/
 
-# Sphinx documentation
+# ============================================================
+# Alembic
+# ============================================================
+
+alembic/versions/
+
+# ============================================================
+# Documentation
+# ============================================================
+
 docs/_build/
+site/
 
-# PyBuilder
-target/
+# ============================================================
+# Jupyter
+# ============================================================
 
-# Jupyter Notebook
-.ipynb_checkpoints
+.ipynb_checkpoints/
 
-# pyenv
-.python-version
+# ============================================================
+# Type checking
+# ============================================================
 
-# celery beat schedule file
-celerybeat-schedule
+.mypy_cache/
 
-# SageMath parsed files
-*.sage.py
+# ============================================================
+# IDEs / Editors
+# ============================================================
 
-# Environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.vscode-test/
+.vscode-test-web/
 
-# Spyder project settings
+# PyCharm
+.idea/
+
+# Spyder
 .spyderproject
 .spyproject
 
-# Rope project settings
+# Rope
 .ropeproject
 
-# mkdocs documentation
-/site
+# ============================================================
+# Frontend / Node
+# ============================================================
 
-# mypy
-.mypy_cache/
-
-# Exclude collected Django static files
-static_collected
-
-# Exclude machine-specific vs code settings
-.vscode/settings.json
-
-!.vscode
-node_modules
-*.vsix
-out
+node_modules/
+npm-debug.log*
 yarn.lock
 package-lock.json
-.venv
-.env
-**/__pycache__
-.vscode-test/
-.vscode-test-web/
+*.vsix
+out/
+
+# ============================================================
+# OS
+# ============================================================
+
+.DS_Store
+Thumbs.db

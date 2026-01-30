@@ -3,24 +3,20 @@
 {% block title %}Главная{% endblock %}
 
 {% block content %}
-<div class="home-container">
-    <h1>Добро пожаловать в систему мониторинга производства</h1>
-    <p>Выберите раздел для работы:</p>
+<h1>Добро пожаловать в систему мониторинга производства</h1>
+<p>Выберите раздел для работы:</p>
 
-    <nav>
-        <!-- Все видят обзор производства -->
-        <a href="/dashboard/">Обзор производства</a>
+<div class="cards-container">
+    <a href="/dashboard/" class="card">Обзор производства</a>
 
-        {% if request.state.role in ['shift_leader', 'admin', 'developer'] %}
-            <a href="/imm/">ТПА</a>
-            <a href="/mould/">Прессформы</a>
-            <a href="/loaders/">Загрузчики</a>
-        {% endif %}
+    {% if request.state.role in ['shift_leader', 'admin', 'developer'] %}
+        <a href="/imm/" class="card">ТПА</a>
+        <a href="/mould/" class="card">Прессформы</a>
+        <a href="/loaders/" class="card">Загрузчики</a>
+    {% endif %}
 
-        <!-- Только разработчик -->
-        {% if request.state.role == 'developer' %}
-            <a href="/users/list/">Пользователи</a>
-        {% endif %}
-    </nav>
+    {% if request.state.role == 'developer' %}
+        <a href="/users/list/" class="card">Пользователи</a>
+    {% endif %}
 </div>
 {% endblock %}
