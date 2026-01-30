@@ -10,60 +10,39 @@
 
 <div class="dashboard">
 
-    <!-- Header -->
+    <!-- HEADER -->
     <header class="dashboard-header">
         <div class="header-left">
             <h1>Мониторинг производства</h1>
         </div>
-
         <div class="header-actions">
             <a href="/" class="btn">Главная</a>
-            {% if request.state.role in ["shift_leader", "admin", "developer"] %}
-                <a href="/imm/install_molds" class="btn">Установить прессформу</a>
-                <a href="/imm/install_loaders" class="btn">Установить загрузчик</a>
-            {% endif %}
-        </div>
-
-        <div class="header-user">
-            <span class="user-name">👤 {{ request.state.user }}</span>
-            <a href="/users/logout/" class="btn logout-btn">Выйти</a>
         </div>
     </header>
 
-    <!-- Статистика загрузки производства -->
+    <!-- СТАТИСТИКА (ТОЛЬКО WS) -->
     <section class="dashboard-stats">
-
-        <div class="stat-card">
+        <div class="stat-card stat-total">
             <div class="stat-label">Всего ТПА</div>
-            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-value" id="total">0</div>
         </div>
-
         <div class="stat-card stat-working">
             <div class="stat-label">Работают</div>
-            <div class="stat-value">{{ stats.working }}</div>
+            <div class="stat-value" id="working">0</div>
         </div>
-
         <div class="stat-card stat-load">
-            <div class="stat-label">Загрузка производства</div>
-            <div class="stat-value">{{ stats.load_percent }}%</div>
-
+            <div class="stat-label">Загрузка</div>
+            <div class="stat-value" id="load_percent">0%</div>
             <div class="progress-bar">
-                <div
-                    class="progress-fill"
-                    style="width: {{ stats.load_percent }}%;">
-                </div>
+                <div class="progress-fill" id="load_progress" style="width:0%"></div>
             </div>
         </div>
-
     </section>
 
-
-
-    <!-- Grid карточек -->
+    <!-- GRID ТПА -->
     <section class="dashboard-grid">
         {% for imm in imms %}
         <div class="dashboard-card" id="imm-{{ imm.id }}">
-
             <div class="card-title" id="title-{{ imm.id }}">
                 ТПА №{{ imm.number_imm }} {{ imm.name }}
             </div>
@@ -98,7 +77,6 @@
                 <div class="value">— нет —</div>
                 {% endif %}
             </div>
-
         </div>
         {% endfor %}
     </section>
@@ -106,40 +84,58 @@
 </div>
 
 <script>
-const ws = new WebSocket(`ws://${location.host}/ws/dashboard`);
+document.addEventListener("DOMContentLoaded", () => {
+    const ws = new WebSocket(`ws://${location.host}/ws/dashboard`);
 
-ws.onmessage = function(event) {
-    const data = JSON.parse(event.data);
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
 
-    data.forEach(imm => {
-        // карточка ТПА
-        const titleEl = document.getElementById(`title-${imm.id}`);
-        if(titleEl) titleEl.style.backgroundColor = imm.working ? "#22c55e" : "#ef4444";
+        data.forEach(item => {
 
-        // прессформа (цвет текста)
-        const mouldEl = document.getElementById(`mould-${imm.id}`);
-        if(mouldEl) mouldEl.style.color = imm.working ? "#16a34a" : "#dc2626";
-
-        // время цикла
-        const cycleEl = document.getElementById(`cycle-${imm.id}`);
-        if(cycleEl) {
-            if(imm.cycle_time) {
-                cycleEl.textContent = imm.cycle_time.toFixed(2) + " сек";
-            } else {
-                cycleEl.textContent = "—";
+            // ===== СТАТИСТИКА =====
+            if (item.id === "_stats") {
+                document.getElementById("total").textContent = item.total;
+                document.getElementById("working").textContent = item.working;
+                document.getElementById("load_percent").textContent = item.load_percent + "%";
+                document.getElementById("load_progress").style.width = item.load_percent + "%";
+                return;
             }
-            cycleEl.style.color = imm.working ? "#16a34a" : "#dc2626";
-        }
 
-        // загрузчики — весь текст li подсвечивается
-        imm.loaders.forEach(loader => {
-            const loaderLi = document.getElementById(`loader-${loader.id}`);
-            if(loaderLi) {
-                loaderLi.style.color = loader.working ? "#16a34a" : "#dc2626";
+            // ===== ТПА =====
+            const title = document.getElementById(`title-${item.id}`);
+            if (title) {
+                title.style.backgroundColor = item.working ? "#22c55e" : "#ef4444";
+            }
+
+            const mould = document.getElementById(`mould-${item.id}`);
+            if (mould) {
+                mould.style.color = item.working ? "#16a34a" : "#dc2626";
+            }
+
+            const cycle = document.getElementById(`cycle-${item.id}`);
+            if (cycle) {
+                cycle.textContent = item.cycle_time
+                    ? item.cycle_time.toFixed(2) + " сек"
+                    : "—";
+                cycle.style.color = item.working ? "#16a34a" : "#dc2626";
+            }
+
+            // ===== ЗАГРУЗЧИКИ =====
+            if (item.loaders) {
+                item.loaders.forEach(loader => {
+                    const li = document.getElementById(`loader-${loader.id}`);
+                    if (li) {
+                        li.style.color = loader.working ? "#16a34a" : "#dc2626";
+                    }
+                });
             }
         });
-    });
-};
+    };
+
+    ws.onclose = () => {
+        console.warn("WebSocket disconnected");
+    };
+});
 </script>
 
 </body>
