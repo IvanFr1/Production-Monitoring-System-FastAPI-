@@ -125,7 +125,7 @@ async def poll_all_imms_forever():
             }
 
         await send_dashboard_state()
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(2)
 
 @router.on_event("startup")
 async def startup():

@@ -1,219 +1,307 @@
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
 }
 
-body {
-    font-family: system-ui, sans-serif;
-    background: #f4f6fb;
-    color: #1f2937;
+body{
+    font-family:system-ui,sans-serif;
+    background:#f4f6fb;
+    color:#1f2937;
 }
 
-.dashboard {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 24px;
-    min-height: 100vh;
+
+
+/* DASHBOARD */
+.dashboard{
+    max-width:1400px;
+    margin:0 auto;
+    padding:24px;
 }
+
+
 
 /* HEADER */
-
-.dashboard-header {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 30px;
+.dashboard-header{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    align-items:center;
+    gap:20px;
+    margin-bottom:30px;
 }
 
-.header-left h1 {
-    font-size: 1.8rem;
+.header-left h1{
+    font-size:1.8rem;
 }
 
-.header-actions {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
+
+
+/* BUTTON */
+.btn{
+    padding:10px 18px;
+    background:linear-gradient(135deg,#6a11cb,#2575fc);
+    color:#fff;
+    text-decoration:none;
+    font-weight:600;
+    border-radius:10px;
 }
 
-.header-user {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+
+
+/* STATS */
+.dashboard-stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:20px;
+    margin-bottom:32px;
 }
 
-.user-name {
-    font-weight: 700;
+.stat-card{
+    background:#fff;
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.12);
 }
 
-/* BUTTONS */
-
-.btn {
-    padding: 10px 18px;
-    background: linear-gradient(135deg,#6a11cb,#2575fc);
-    color: #fff;
-    text-decoration: none;
-    font-weight: 600;
-    border-radius: 10px;
+.stat-label{
+    font-size:0.75rem;
+    font-weight:800;
+    color:#6b7280;
 }
 
-.logout-btn {
-    background: linear-gradient(135deg,#ef4444,#dc2626);
+.stat-value{
+    font-size:2.4rem;
+    font-weight:900;
 }
+
+.stat-working .stat-value{
+    color:#16a34a;
+}
+
+
 
 /* GRID */
-
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill,minmax(280px,1fr));
-    gap: 24px;
+.dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:24px;
 }
+
+
 
 /* CARD */
-
-.dashboard-card {
-    background: #fff;
-    border-radius: 18px;
-    padding: 20px;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.15);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+.dashboard-card{
+    background:#fff;
+    border-radius:18px;
+    padding:20px;
+    box-shadow:0 14px 40px rgba(0,0,0,0.15);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
 }
 
-.card-title {
-    text-align: center;
-    font-weight: 800;
-    font-size: 1.15rem;
-    padding: 10px;
-    border-radius: 12px;
-    color: #fff;
-    background-color: #6b7280;
+.card-title{
+    text-align:center;
+    font-weight:800;
+    font-size:1.15rem;
+    padding:10px;
+    border-radius:12px;
+    background:#6b7280;
+    color:#fff;
 }
 
-/* SECTIONS */
-
-.card-section {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.label{
+    font-size:0.7rem;
+    font-weight:800;
+    text-transform:uppercase;
+    color:#6b7280;
 }
 
-.label {
-    font-size: 0.7rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    color: #6b7280;
+.cycle-time{
+    font-size:1.4rem;
+    font-weight:800;
+    color:#16a34a;
 }
 
-/* CYCLE */
 
-.cycle-time {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: #16a34a;
-}
-
-.cycle-time.cycle-off {
-    color: #dc2626;
-}
-
-/* LOADERS */
-
-.loader-list {
-    list-style: none;
-}
-
-.loader-list li {
-    display: flex;
-    align-items: center;
-    font-size: 0.9rem;
-}
-
-/* DARK MODE */
-
-@media (prefers-color-scheme: dark) {
-    body {
-        background: #0f172a;
-        color: #e5e7eb;
-    }
-
-    .dashboard-card {
-        background: #1e293b;
-    }
-}
-
-/* STATS — ONE ROW */
-
-.dashboard-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    margin-bottom: 32px;
-}
-
-.stat-card {
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 22px 26px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.12);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    min-height: 110px;
-}
-
-.stat-label {
-    font-size: 0.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    color: #6b7280;
-}
-
-.stat-value {
-    font-size: 2.4rem;
-    font-weight: 900;
-    line-height: 1;
-}
-
-/* ACCENTS */
-
-.stat-working .stat-value {
-    color: #16a34a;
-}
-
-.stat-load .stat-value {
-    color: #2563eb;
-}
 
 /* PROGRESS */
-
-.progress-bar {
-    margin-top: 10px;
-    height: 8px;
-    background: #e5e7eb;
-    border-radius: 999px;
-    overflow: hidden;
+.progress-bar{
+    margin-top:10px;
+    height:8px;
+    background:#e5e7eb;
+    border-radius:999px;
+    overflow:hidden;
 }
 
-.progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg,#22c55e,#16a34a);
-    border-radius: 999px;
-    transition: width 0.4s ease;
+.progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,#22c55e,#16a34a);
 }
+
+
 
 /* DARK MODE */
-
-@media (prefers-color-scheme: dark) {
-    .stat-card {
-        background: #1e293b;
+@media (prefers-color-scheme: dark){
+    body{
+        background:#0f172a;
+        color:#e5e7eb;
     }
 
-    .progress-bar {
-        background: #334155;
+    .dashboard-card,
+    .stat-card{
+        background:#1e293b;
     }
+
+    .progress-bar{
+        background:#334155;
+    }
+}
+
+
+
+
+
+/* =========================
+   ТВ ULTRA COMPACT (ВСЁ СЖАТО)
+========================= */
+
+body.tv-mode .dashboard{
+    padding:10px;
+}
+
+/* ================= HEADER ================= */
+body.tv-mode .dashboard-header{
+    margin-bottom:10px;
+    gap:10px;
+}
+
+body.tv-mode .header-left h1{
+    font-size:0.95rem;
+    line-height:1;
+}
+
+body.tv-mode .btn{
+    font-size:0.7rem;
+    padding:4px 8px;
+}
+
+/* ================= STATISTICS ================= */
+body.tv-mode .dashboard-stats{
+    gap:8px;
+    margin-bottom:10px;
+}
+
+body.tv-mode .stat-card{
+    padding:6px;
+    min-height:50px;
+    border-radius:10px;
+}
+
+body.tv-mode .stat-label{
+    font-size:0.45rem;
+}
+
+body.tv-mode .stat-value{
+    font-size:0.95rem;
+    line-height:1;
+}
+
+/* ================= GRID ================= */
+body.tv-mode .dashboard-grid{
+    grid-template-columns:repeat(8,1fr);
+    gap:4px;
+}
+
+/* ================= CARD ================= */
+body.tv-mode .dashboard-card{
+    padding:4px;
+    gap:3px;
+    border-radius:8px;
+}
+
+/* заголовок карточки */
+body.tv-mode .card-title{
+    font-size:0.7rem;
+    padding:3px;
+    line-height:1;
+}
+
+/* блоки внутри */
+body.tv-mode .card-section{
+    gap:0;
+}
+
+/* подписи */
+body.tv-mode .label{
+    font-size:0.42rem;
+    letter-spacing:0.5px;
+}
+
+/* значения */
+body.tv-mode .cycle-time{
+    font-size:0.7rem;
+}
+
+/* загрузчики */
+body.tv-mode .loader-list li{
+    font-size:0.6rem;
+    line-height:1;
+}
+
+/* ================= ОТСТУПЫ ================= */
+body.tv-mode .dashboard-header{
+    margin-bottom:6px;
+}
+
+body.tv-mode .dashboard-stats{
+    margin-bottom:6px;
+}
+
+body.tv-mode .dashboard-grid{
+    gap:3px;
+}
+
+/* =========================
+   ТВ: УВЕЛИЧИВАЕМ ГЛАВНЫЕ ЦИФРЫ
+========================= */
+
+body.tv-mode .dashboard-stats{
+    gap:8px;
+}
+
+/* карточки компактные */
+body.tv-mode .stat-card{
+    padding:6px;
+    min-height:55px;
+}
+
+/* подписи маленькие */
+body.tv-mode .stat-label{
+    font-size:0.45rem;
+    letter-spacing:0.2px;
+}
+
+/* =========================
+   ГЛАВНЫЕ ЦИФРЫ (ВАЖНО)
+========================= */
+
+/* всего машин */
+body.tv-mode .stat-total .stat-value{
+    font-size:2.2rem;
+    font-weight:900;
+    color:#2563eb;
+}
+
+/* работающие машины */
+body.tv-mode .stat-working .stat-value{
+    font-size:2.2rem;
+    font-weight:900;
+    color:#16a34a;
+}
+
+/* загрузка */
+body.tv-mode .stat-load .stat-value{
+    font-size:1.4rem;
+    font-weight:800;
 }

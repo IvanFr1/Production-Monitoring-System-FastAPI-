@@ -9,7 +9,7 @@ class Mould(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(20), nullable=False)
     number = Column(String(20), nullable=False, unique=True)
-    owner = Column(Enum('Menshen', 'Lab Industries', 'Shtraus', 'Loreal', 'SJonson', 'Kudo', name='owner_enum', create_type=True),
+    owner = Column(Enum('Menshen', 'Lab Industries', 'Shtraus', 'Loreal', 'SJonson', 'Kudo', 'Unilever', name='owner_enum', create_type=True),
                    nullable=False,
                    index=True
     )

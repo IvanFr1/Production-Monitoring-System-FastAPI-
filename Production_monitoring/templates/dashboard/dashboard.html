@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Мониторинг производства</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=12">
 </head>
 <body>
 
@@ -20,36 +20,41 @@
         </div>
     </header>
 
-    <!-- СТАТИСТИКА (ТОЛЬКО WS) -->
+    <!-- СТАТИСТИКА -->
     <section class="dashboard-stats">
-        <div class="stat-card stat-total">
+        <div class="stat-card">
             <div class="stat-label">Всего ТПА</div>
             <div class="stat-value" id="total">0</div>
         </div>
+
         <div class="stat-card stat-working">
             <div class="stat-label">Работают</div>
             <div class="stat-value" id="working">0</div>
         </div>
+
         <div class="stat-card stat-load">
             <div class="stat-label">Загрузка</div>
             <div class="stat-value" id="load_percent">0%</div>
+
             <div class="progress-bar">
                 <div class="progress-fill" id="load_progress" style="width:0%"></div>
             </div>
         </div>
     </section>
 
-    <!-- GRID ТПА -->
+    <!-- GRID -->
     <section class="dashboard-grid">
+
         {% for imm in imms %}
-        <div class="dashboard-card" id="imm-{{ imm.id }}">
+        <div class="dashboard-card">
+
             <div class="card-title" id="title-{{ imm.id }}">
-                ТПА №{{ imm.number_imm }} {{ imm.name }}
+                ТПА №{{ imm.number_imm }} {{ imm.name }} {{ imm.tonnage_imm }}
             </div>
 
             <div class="card-section">
                 <div class="label">Прессформа</div>
-                <div class="value" id="mould-{{ imm.id }}">
+                <div id="mould-{{ imm.id }}">
                     {% if imm.mould %}
                         {{ imm.mould.name }} {{ imm.mould.number }}
                     {% else %}
@@ -58,13 +63,15 @@
                 </div>
             </div>
 
-            <div class="card-section">
+            <!-- ВРЕМЯ ЦИКЛА (БУДЕТ УДАЛЕНО НА ТВ) -->
+            <div class="card-section cycle-block">
                 <div class="label">Время цикла</div>
                 <div class="cycle-time" id="cycle-{{ imm.id }}">—</div>
             </div>
 
             <div class="card-section">
                 <div class="label">Загрузчики</div>
+
                 {% if imm.loaders %}
                 <ul class="loader-list">
                     {% for loader in imm.loaders %}
@@ -74,25 +81,29 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <div class="value">— нет —</div>
+                <div>— нет —</div>
                 {% endif %}
+
             </div>
+
         </div>
         {% endfor %}
+
     </section>
 
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+
     const ws = new WebSocket(`ws://${location.host}/ws/dashboard`);
 
     ws.onmessage = (event) => {
+
         const data = JSON.parse(event.data);
 
         data.forEach(item => {
 
-            // ===== СТАТИСТИКА =====
             if (item.id === "_stats") {
                 document.getElementById("total").textContent = item.total;
                 document.getElementById("working").textContent = item.working;
@@ -101,15 +112,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // ===== ТПА =====
             const title = document.getElementById(`title-${item.id}`);
             if (title) {
                 title.style.backgroundColor = item.working ? "#22c55e" : "#ef4444";
-            }
-
-            const mould = document.getElementById(`mould-${item.id}`);
-            if (mould) {
-                mould.style.color = item.working ? "#16a34a" : "#dc2626";
             }
 
             const cycle = document.getElementById(`cycle-${item.id}`);
@@ -117,24 +122,37 @@ document.addEventListener("DOMContentLoaded", () => {
                 cycle.textContent = item.cycle_time
                     ? item.cycle_time.toFixed(2) + " сек"
                     : "—";
-                cycle.style.color = item.working ? "#16a34a" : "#dc2626";
             }
 
-            // ===== ЗАГРУЗЧИКИ =====
-            if (item.loaders) {
-                item.loaders.forEach(loader => {
-                    const li = document.getElementById(`loader-${loader.id}`);
-                    if (li) {
-                        li.style.color = loader.working ? "#16a34a" : "#dc2626";
-                    }
-                });
-            }
         });
+
     };
 
-    ws.onclose = () => {
-        console.warn("WebSocket disconnected");
-    };
+});
+</script>
+
+<!-- ТВ DETECT + УДАЛЕНИЕ ЦИКЛА -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const ua = navigator.userAgent.toLowerCase();
+
+    const isTV =
+        ua.includes("tv") ||
+        ua.includes("smarttv") ||
+        ua.includes("tizen") ||
+        ua.includes("webos") ||
+        ua.includes("hbbtv") ||
+        ua.includes("yandex") ||
+        ua.includes("android tv");
+
+    if (!isTV) return;
+
+    document.body.classList.add("tv-mode");
+
+    // удаляем цикл полностью
+    document.querySelectorAll(".cycle-block").forEach(el => el.remove());
+
 });
 </script>
 

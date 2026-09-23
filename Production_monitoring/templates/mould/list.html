@@ -127,7 +127,8 @@
                 <td>{{ mold.moldmaker }}</td>
                 <td>{{ mold.manufacture_year }}</td>
                 <td>{{ mold.nominal_cavities }}</td>
-                <td>{{ mold.nominal_cycle_time }}</td>
+                <td>{{ "%.2f"|format(mold.nominal_cycle_time) }}
+</td>
             </tr>
             {% endfor %}
             </tbody>
