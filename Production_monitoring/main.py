@@ -1,5 +1,8 @@
 import os
 from dotenv import load_dotenv
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 load_dotenv()
 
@@ -26,9 +29,25 @@ middleware = [
     Middleware(AuthMiddleware)
 ]
 
+# ---------- ЖИЗНЕННЫЙ ЦИКЛ ПРИЛОЖЕНИЯ ----------
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async with asyncio.TaskGroup() as task_group:
+        monitoring_task = task_group.create_task(
+            dashboard_views.poll_all_imms_forever(),
+            name="imm_monitoring_manager",
+        )
+
+        try:
+            yield
+
+        finally:
+            monitoring_task.cancel()
+
 app = FastAPI(
-    title='Production Overview',
-    middleware=middleware
+    title="Production Overview",
+    middleware=middleware,
+    lifespan=lifespan,
 )
 
 # ======================
