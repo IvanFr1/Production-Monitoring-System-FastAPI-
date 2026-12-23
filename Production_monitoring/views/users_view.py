@@ -17,7 +17,6 @@ router = APIRouter(prefix="/users", tags=["Users"])
 DEVELOPER_USERNAME = os.getenv("DEVELOPER_USERNAME")
 DEVELOPER_PASSWORD = os.getenv("DEVELOPER_PASSWORD")
 
-print(DEVELOPER_USERNAME, DEVELOPER_PASSWORD)
 
 # ---------------------------
 # Хеширование пароля
