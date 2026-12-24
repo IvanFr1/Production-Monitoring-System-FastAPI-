@@ -1,5 +1,5 @@
-from Production_monitoring.models.users import User
-from Production_monitoring.config import DEVELOPER_USERNAME, DEVELOPER_PASSWORD
+from app.models.users import User
+from app.config import DEVELOPER_USERNAME, DEVELOPER_PASSWORD
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException

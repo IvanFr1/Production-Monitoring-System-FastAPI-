@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 import httpx
 
-from Production_monitoring.models.imm import IMM
-from Production_monitoring.database import async_session_maker
-from Production_monitoring.utils.permissions import require_roles
+from app.models.imm import IMM
+from app.database import async_session_maker
+from app.utils.permissions import require_roles
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))

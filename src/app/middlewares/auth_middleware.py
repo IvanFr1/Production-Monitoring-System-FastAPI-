@@ -1,4 +1,4 @@
-# Production_monitoring/middlewares/auth_middleware.py
+# app/middlewares/auth_middleware.py
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import RedirectResponse

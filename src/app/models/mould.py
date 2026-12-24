@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Enum, Float
 from sqlalchemy.orm import relationship
-from Production_monitoring.database import Base
+from app.database import Base
 
 
 class Mould(Base):

@@ -1,5 +1,5 @@
 import os
-from Production_monitoring.utils.permissions import require_roles
+from app.utils.permissions import require_roles
 import ipaddress
 from fastapi import Request, Depends, Form, APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
@@ -8,10 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from datetime import datetime
-from Production_monitoring.database import get_db
-from Production_monitoring.models.imm import IMM
-from Production_monitoring.models.mould import Mould
-from Production_monitoring.models.loader import Loader
+from app.database import get_db
+from app.models.imm import IMM
+from app.models.mould import Mould
+from app.models.loader import Loader
 from fastapi.templating import Jinja2Templates
 
 CURRENT_YEAR = datetime.now().year

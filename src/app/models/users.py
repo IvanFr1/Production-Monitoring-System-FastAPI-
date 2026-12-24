@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String
-from Production_monitoring.database import Base
+from app.database import Base
 from passlib.hash import bcrypt
 
 class User(Base):

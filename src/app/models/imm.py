@@ -1,6 +1,6 @@
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy import Column, Integer, String, Enum, ForeignKey
-from Production_monitoring.database import Base
+from app.database import Base
 import datetime
 
 

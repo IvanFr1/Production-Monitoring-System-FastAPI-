@@ -1,6 +1,6 @@
 from sqlalchemy.orm import relationship
 from sqlalchemy import Column, Integer, String, Enum, ForeignKey
-from Production_monitoring.database import Base
+from app.database import Base
 
 class Loader(Base):
     __tablename__ = 'loader'

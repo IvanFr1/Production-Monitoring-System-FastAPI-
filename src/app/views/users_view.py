@@ -1,11 +1,11 @@
 import os
-from Production_monitoring.utils.permissions import require_roles
+from app.utils.permissions import require_roles
 from fastapi import APIRouter, Request, Form, Depends, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete
-from Production_monitoring.database import get_db
-from Production_monitoring.models.users import User
+from app.database import get_db
+from app.models.users import User
 from fastapi.templating import Jinja2Templates
 from passlib.hash import bcrypt
 

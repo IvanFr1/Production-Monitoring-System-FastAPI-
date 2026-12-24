@@ -28,7 +28,7 @@ services:
     environment:
       PGPASSWORD: ${PMS_DEV_DB_PASSWORD:?Set PMS_DEV_DB_PASSWORD}
     volumes:
-      - ./Production_monitoring:/opt/pms/Production_monitoring:ro
+      - ./src:/opt/pms/src:ro
     command:
       - python
       - -c
@@ -37,7 +37,7 @@ services:
         from pathlib import Path
         import asyncpg
 
-        files = list(Path("Production_monitoring").rglob("*.py"))
+        files = list(Path("src/app").rglob("*.py"))
         if not files:
             raise RuntimeError("Python sources not found")
         for path in files:

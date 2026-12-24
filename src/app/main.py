@@ -13,8 +13,8 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware import Middleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from Production_monitoring.middlewares.auth_middleware import AuthMiddleware
-from Production_monitoring.views import (
+from app.middlewares.auth_middleware import AuthMiddleware
+from app.views import (
     imm_views, mould_views, loader_views,
     dashboard_views, users_view, debug_views
 )
