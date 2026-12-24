@@ -1,0 +1,58 @@
+name: pms-dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pms_dev
+      POSTGRES_USER: pms_dev
+      POSTGRES_PASSWORD: ${PMS_DEV_DB_PASSWORD:?Set PMS_DEV_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pms_dev", "-d", "pms_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  check:
+    profiles: [tools]
+    build:
+      context: .
+      target: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${PMS_DEV_DB_PASSWORD:?Set PMS_DEV_DB_PASSWORD}
+    volumes:
+      - ./Production_monitoring:/opt/pms/Production_monitoring:ro
+    command:
+      - python
+      - -c
+      - |
+        import asyncio
+        from pathlib import Path
+        import asyncpg
+
+        files = list(Path("Production_monitoring").rglob("*.py"))
+        if not files:
+            raise RuntimeError("Python sources not found")
+        for path in files:
+            compile(path.read_bytes(), str(path), "exec")
+
+        async def check():
+            conn = await asyncpg.connect(host="postgres", user="pms_dev", database="pms_dev", timeout=5)
+            try:
+                if await conn.fetchval("SELECT 1") != 1:
+                    raise RuntimeError("Database check failed")
+            finally:
+                await conn.close()
+
+        asyncio.run(check())
+        print(f"OK: {len(files)} Python files, PostgreSQL SELECT 1")
+
+volumes:
+  pgdata:
