@@ -1,18 +1,18 @@
-import os
 import asyncio
+import os
 import re
 import time
-from datetime import timedelta
 from contextlib import suppress
 
+import httpx
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-import httpx
 
-from app.models.imm import IMM
+from app.core.config import get_settings
 from app.database import async_session_maker
+from app.models.imm import IMM
 from app.utils.permissions import require_roles
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,17 +22,7 @@ router = APIRouter()
 
 dashboard_state: dict[int | str, dict] = {}
 
-WORK_TIMEOUT = timedelta(minutes=1)
-
-# Интервалы опроса оборудования в секундах
-TPA_POLL_INTERVAL = 0.02
-LOADER_POLL_INTERVAL = 5.0
-DASHBOARD_UPDATE_INTERVAL = 1.0
-# Таймаут HTTP-запросов
-HTTP_TIMEOUT = 2.0
-
-# Интервал обновления конфигурации оборудования
-CONFIG_REFRESH_INTERVAL = 60.0
+settings = get_settings()
 
 # ---------- ОПРОС ТПА ----------
 async def poll_tpa(
@@ -109,7 +99,7 @@ def calculate_cycle_time(
     if elapsed_time <= 0:
         return None
 
-    if elapsed_time >= WORK_TIMEOUT.total_seconds():
+    if elapsed_time >= settings.work_timeout:
         return None
 
     return elapsed_time / counter_delta
@@ -154,7 +144,7 @@ async def monitor_imm(
 
         working = (
             previous_time is not None
-            and now - previous_time < WORK_TIMEOUT.total_seconds()
+            and now - previous_time < settings.work_timeout
         )
 
         if not working:
@@ -165,7 +155,7 @@ async def monitor_imm(
             dashboard_state[imm_id]["working"] = working
             dashboard_state[imm_id]["cycle_time"] = cycle_time
 
-        await asyncio.sleep(TPA_POLL_INTERVAL)
+        await asyncio.sleep(settings.tpa_poll_interval)
 
 
 # ---------- ПОЛУЧЕНИЕ КОНФИГУРАЦИИ ТПА ----------
@@ -199,7 +189,7 @@ async def poll_all_imms_forever() -> None:
     configs: dict[int, tuple[str, int]] = {}
 
     async with httpx.AsyncClient(
-        timeout=HTTP_TIMEOUT,
+        timeout=settings.http_timeout,
     ) as client:
 
         try:
@@ -280,7 +270,7 @@ async def poll_all_imms_forever() -> None:
 
                         configs[imm_id] = new_config
 
-                await asyncio.sleep(CONFIG_REFRESH_INTERVAL)
+                await asyncio.sleep(settings.config_refresh_interval)
 
         finally:
             for task in tasks.values():
@@ -320,7 +310,7 @@ async def ws_dashboard(ws: WebSocket) -> None:
 
             await ws.send_json(payload)
 
-            await asyncio.sleep(DASHBOARD_UPDATE_INTERVAL)
+            await asyncio.sleep(settings.dashboard_update_interval)
 
     except (WebSocketDisconnect, OSError):
         return
