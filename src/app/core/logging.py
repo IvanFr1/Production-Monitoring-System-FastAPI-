@@ -1,5 +1,8 @@
+import gzip
 import logging
+import shutil
 import sys
+import tempfile
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
@@ -7,7 +10,6 @@ import structlog
 from structlog.types import Processor
 
 from app.core.config import LoggingSettings, get_settings
-
 
 # ---------- ФИЛЬТРЫ ----------
 
@@ -26,6 +28,45 @@ class ApplicationLogFilter(logging.Filter):
             record.name == name or record.name.startswith(f"{name}.")
             for name in self.excluded_loggers
         )
+
+
+# ---------- АРХИВИРОВАНИЕ ----------
+
+
+def _gzip_namer(default_name: str) -> str:
+    """Добавляет расширение gzip к имени архивного файла."""
+
+    return f"{default_name}.gz"
+
+
+def _gzip_rotator(source: str, destination: str) -> None:
+    """Сжимает журнал и удаляет оригинал после успешного архивирования."""
+
+    source_path = Path(source)
+    destination_path = Path(destination)
+
+    if not source_path.exists():
+        return
+
+    with tempfile.NamedTemporaryFile(
+        dir=destination_path.parent,
+        suffix=".tmp",
+        delete=False,
+    ) as temp_file:
+        temp_path = Path(temp_file.name)
+
+    try:
+        with (
+            source_path.open("rb") as input_file,
+            gzip.open(temp_path, "wb", compresslevel=6) as output_file,
+        ):
+            shutil.copyfileobj(input_file, output_file)
+
+        temp_path.replace(destination_path)
+        source_path.unlink()
+
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 # ---------- ПРОЦЕССОРЫ ----------
@@ -96,8 +137,9 @@ def _create_file_handler(
     filepath: Path,
     retention_days: int,
     processors: list[Processor],
+    compression_enabled: bool,
 ) -> TimedRotatingFileHandler:
-    """Создаёт файловый обработчик с ежедневной ротацией."""
+    """Создаёт обработчик с ежедневной ротацией и сжатием."""
 
     handler = TimedRotatingFileHandler(
         filename=filepath,
@@ -108,6 +150,10 @@ def _create_file_handler(
         utc=True,
         delay=True,
     )
+
+    if compression_enabled:
+        handler.namer = _gzip_namer
+        handler.rotator = _gzip_rotator
 
     formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=processors,
@@ -145,6 +191,7 @@ def _configure_file_handlers(
         filepath=settings.directory / "application.log",
         retention_days=settings.retention_days,
         processors=processors,
+        compression_enabled=settings.compression_enabled,
     )
 
     application_handler.addFilter(ApplicationLogFilter())
@@ -152,9 +199,9 @@ def _configure_file_handlers(
 
     # Специализированные журналы
     log_files = {
-        "monitoring": settings.retention_days,
+        "monitoring": settings.monitoring_retention_days,
         "audit": settings.audit_retention_days,
-        "access": settings.retention_days,
+        "access": settings.access_retention_days,
     }
 
     for name, retention_days in log_files.items():
@@ -162,6 +209,7 @@ def _configure_file_handlers(
             filepath=settings.directory / f"{name}.log",
             retention_days=retention_days,
             processors=processors,
+            compression_enabled=settings.compression_enabled,
         )
 
         handler.addFilter(logging.Filter(f"app.{name}"))
@@ -171,8 +219,9 @@ def _configure_file_handlers(
     # Ошибки всех компонентов приложения
     error_handler = _create_file_handler(
         filepath=settings.directory / "errors.log",
-        retention_days=settings.retention_days,
+        retention_days=settings.error_retention_days,
         processors=processors,
+        compression_enabled=settings.compression_enabled,
     )
 
     error_handler.setLevel(logging.ERROR)
@@ -196,17 +245,14 @@ def configure_logging() -> None:
     logger.setLevel(settings.level)
     logger.propagate = False
 
-    # Удаляем ранее зарегистрированные обработчики
     for handler in logger.handlers[:]:
         logger.removeHandler(handler)
         handler.close()
 
-    # Вывод в терминал
     if settings.console_enabled:
         console_handler = _create_console_handler(processors)
         logger.addHandler(console_handler)
 
-    # Запись в файлы
     if settings.file_enabled:
         _configure_file_handlers(
             logger=logger,
@@ -214,6 +260,5 @@ def configure_logging() -> None:
             processors=processors,
         )
 
-    # Если все способы вывода отключены
     if not logger.handlers:
         logger.addHandler(logging.NullHandler())

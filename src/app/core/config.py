@@ -49,13 +49,25 @@ class LoggingSettings(BaseModel):
         "CRITICAL",
     ] = "INFO"
 
+    # Способы вывода
     console_enabled: bool = True
     file_enabled: bool = True
 
+    # Директория хранения
     directory: Path = Path("logs")
 
+    # Глубина хранения ежедневных архивов
     retention_days: int = Field(default=30, ge=1)
+    monitoring_retention_days: int = Field(default=30, ge=1)
+    error_retention_days: int = Field(default=90, ge=1)
+    access_retention_days: int = Field(default=14, ge=1)
     audit_retention_days: int = Field(default=180, ge=1)
+
+    # Сжатие архивов
+    compression_enabled: bool = True
+
+    # Очередь сообщений
+    queue_size: int = Field(default=5_000, ge=1)
 
 
 class Settings(BaseSettings):
