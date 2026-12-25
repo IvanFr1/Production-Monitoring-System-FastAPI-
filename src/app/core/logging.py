@@ -3,13 +3,83 @@ import logging
 import shutil
 import sys
 import tempfile
-from logging.handlers import TimedRotatingFileHandler
+from copy import copy
+from logging.handlers import (
+    QueueHandler,
+    QueueListener,
+    TimedRotatingFileHandler,
+)
 from pathlib import Path
+from queue import Full, Queue
 
 import structlog
 from structlog.types import Processor
 
 from app.core.config import LoggingSettings, get_settings
+
+
+# ---------- СОСТОЯНИЕ СИСТЕМЫ ЛОГИРОВАНИЯ ----------
+
+
+_listener: QueueListener | None = None
+_log_queue: Queue[logging.LogRecord] | None = None
+_queue_handler: "StructuredQueueHandler | None" = None
+
+
+# ---------- ОБРАБОТЧИК ОЧЕРЕДИ ----------
+
+
+class StructuredQueueHandler(QueueHandler):
+    """Передаёт структурированные события в фоновую очередь."""
+
+    def __init__(
+        self,
+        log_queue: Queue[logging.LogRecord],
+    ) -> None:
+        super().__init__(log_queue)
+
+        self.dropped_count = 0
+        self._accepting = True
+
+    def prepare(
+        self,
+        record: logging.LogRecord,
+    ) -> logging.LogRecord:
+        """Подготавливает запись с сохранением структуры события."""
+
+        prepared = copy(record)
+
+        if isinstance(record.msg, dict):
+            prepared.msg = record.msg.copy()
+
+            if prepared.msg.get("exc_info") is True:
+                prepared.msg["exc_info"] = sys.exc_info()
+
+        return prepared
+
+    def enqueue(self, record: logging.LogRecord) -> None:
+        """Добавляет сообщение в очередь без блокировки."""
+
+        if not self._accepting:
+            return
+
+        try:
+            self.queue.put_nowait(record)
+
+        except Full:
+            self.dropped_count += 1
+
+    def stop_accepting(self) -> None:
+        """Останавливает приём новых сообщений."""
+
+        self.acquire()
+
+        try:
+            self._accepting = False
+
+        finally:
+            self.release()
+
 
 # ---------- ФИЛЬТРЫ ----------
 
@@ -40,7 +110,7 @@ def _gzip_namer(default_name: str) -> str:
 
 
 def _gzip_rotator(source: str, destination: str) -> None:
-    """Сжимает журнал и удаляет оригинал после успешного архивирования."""
+    """Сжимает журнал и удаляет оригинал после архивирования."""
 
     source_path = Path(source)
     destination_path = Path(destination)
@@ -171,15 +241,16 @@ def _create_file_handler(
     return handler
 
 
-# ---------- РЕГИСТРАЦИЯ ФАЙЛОВЫХ ОБРАБОТЧИКОВ ----------
+# ---------- СОЗДАНИЕ ФАЙЛОВЫХ ОБРАБОТЧИКОВ ----------
 
 
-def _configure_file_handlers(
-    logger: logging.Logger,
+def _create_file_handlers(
     settings: LoggingSettings,
     processors: list[Processor],
-) -> None:
-    """Создаёт и регистрирует файловые обработчики."""
+) -> list[logging.Handler]:
+    """Создаёт файловые обработчики для разных журналов."""
+
+    handlers: list[logging.Handler] = []
 
     settings.directory.mkdir(
         parents=True,
@@ -195,7 +266,7 @@ def _configure_file_handlers(
     )
 
     application_handler.addFilter(ApplicationLogFilter())
-    logger.addHandler(application_handler)
+    handlers.append(application_handler)
 
     # Специализированные журналы
     log_files = {
@@ -214,7 +285,7 @@ def _configure_file_handlers(
 
         handler.addFilter(logging.Filter(f"app.{name}"))
 
-        logger.addHandler(handler)
+        handlers.append(handler)
 
     # Ошибки всех компонентов приложения
     error_handler = _create_file_handler(
@@ -226,14 +297,79 @@ def _configure_file_handlers(
 
     error_handler.setLevel(logging.ERROR)
 
-    logger.addHandler(error_handler)
+    handlers.append(error_handler)
+
+    return handlers
 
 
-# ---------- ОСНОВНАЯ НАСТРОЙКА ЛОГИРОВАНИЯ ----------
+# ---------- СТАТИСТИКА ЛОГИРОВАНИЯ ----------
+
+
+def get_logging_stats() -> dict[str, int | bool]:
+    """Возвращает текущее состояние очереди логирования."""
+
+    return {
+        "enabled": _listener is not None,
+        "queue_size": _log_queue.qsize() if _log_queue is not None else 0,
+        "queue_capacity": (
+            _log_queue.maxsize if _log_queue is not None else 0
+        ),
+        "dropped_messages": (
+            _queue_handler.dropped_count
+            if _queue_handler is not None
+            else 0
+        ),
+    }
+
+
+# ---------- ОСТАНОВКА ЛОГИРОВАНИЯ ----------
+
+
+def shutdown_logging() -> None:
+    """Завершает обработку очереди и освобождает ресурсы."""
+
+    global _listener, _log_queue, _queue_handler
+
+    logger = logging.getLogger("app")
+
+    if _queue_handler is not None:
+        _queue_handler.stop_accepting()
+        logger.removeHandler(_queue_handler)
+
+    if _listener is not None:
+        if _log_queue is not None:
+            _log_queue.join()
+
+        _listener.stop()
+
+        for handler in _listener.handlers:
+            handler.flush()
+            handler.close()
+
+    if _queue_handler is not None:
+        _queue_handler.close()
+
+    _listener = None
+    _log_queue = None
+    _queue_handler = None
+
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+        handler.close()
+
+    logger.addHandler(logging.NullHandler())
+
+
+# ---------- ЗАПУСК ЛОГИРОВАНИЯ ----------
 
 
 def configure_logging() -> None:
-    """Настраивает систему логирования приложения."""
+    """Настраивает и запускает систему логирования."""
+
+    global _listener, _log_queue, _queue_handler
+
+    # Останавливаем предыдущую конфигурацию
+    shutdown_logging()
 
     settings = get_settings().logging
 
@@ -249,16 +385,41 @@ def configure_logging() -> None:
         logger.removeHandler(handler)
         handler.close()
 
-    if settings.console_enabled:
-        console_handler = _create_console_handler(processors)
-        logger.addHandler(console_handler)
+    handlers: list[logging.Handler] = []
 
-    if settings.file_enabled:
-        _configure_file_handlers(
-            logger=logger,
-            settings=settings,
-            processors=processors,
+    # Консольный вывод
+    if settings.console_enabled:
+        handlers.append(
+            _create_console_handler(processors)
         )
 
-    if not logger.handlers:
+    # Файловое логирование
+    if settings.file_enabled:
+        handlers.extend(
+            _create_file_handlers(
+                settings=settings,
+                processors=processors,
+            )
+        )
+
+    # Все способы вывода отключены
+    if not handlers:
         logger.addHandler(logging.NullHandler())
+        return
+
+    # Создание очереди
+    _log_queue = Queue(maxsize=settings.queue_size)
+
+    # Обработчик постановки сообщений в очередь
+    _queue_handler = StructuredQueueHandler(_log_queue)
+
+    logger.addHandler(_queue_handler)
+
+    # Фоновый обработчик сообщений
+    _listener = QueueListener(
+        _log_queue,
+        *handlers,
+        respect_handler_level=True,
+    )
+
+    _listener.start()
