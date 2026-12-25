@@ -1,4 +1,6 @@
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -36,6 +38,26 @@ class AuthSettings(BaseModel):
     developer_password: SecretStr = Field(min_length=1)
 
 
+class LoggingSettings(BaseModel):
+    """Настройки логирования приложения."""
+
+    level: Literal[
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "CRITICAL",
+    ] = "INFO"
+
+    console_enabled: bool = True
+    file_enabled: bool = True
+
+    directory: Path = Path("logs")
+
+    retention_days: int = Field(default=30, ge=1)
+    audit_retention_days: int = Field(default=180, ge=1)
+
+
 class Settings(BaseSettings):
     """Настройки приложения."""
 
@@ -56,6 +78,9 @@ class Settings(BaseSettings):
     # Authentication
     auth: AuthSettings
 
+    # Logging
+    logging: LoggingSettings = Field(default_factory=LoggingSettings)
+
     # Monitoring
     tpa_poll_interval: float = Field(default=0.02, gt=0)
     loader_poll_interval: float = Field(default=5.0, gt=0)
@@ -68,4 +93,4 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Возвращает кешированный экземпляр настроек приложения."""
-    return Settings()
+    return Settings() # pyright: ignore[reportCallIssue]
