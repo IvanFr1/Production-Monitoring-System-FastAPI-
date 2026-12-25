@@ -1,7 +1,31 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+
+
+class DatabaseSettings(BaseModel):
+    """Настройки подключения к PostgreSQL."""
+
+    host: str = "localhost"
+    port: int = Field(default=5432, ge=1, le=65535)
+    name: str = Field(min_length=1)
+    user: str = Field(min_length=1)
+    password: SecretStr = Field(min_length=1)
+    echo: bool = False
+
+    @property
+    def async_url(self) -> URL:
+        """URL асинхронного подключения к PostgreSQL"""
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.user,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.name,
+        )
 
 
 class Settings(BaseSettings):
@@ -10,12 +34,16 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        env_nested_delimiter="__",
         extra="ignore",
     )
 
     # Application
     app_name: str = "Production Monitoring System"
     debug: bool = False
+
+    # Database
+    database: DatabaseSettings
 
     # Monitoring
     tpa_poll_interval: float = Field(default=0.02, gt=0)

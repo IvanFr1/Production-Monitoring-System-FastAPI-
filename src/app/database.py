@@ -1,25 +1,36 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy.orm import declarative_base
+from collections.abc import AsyncIterator
 
-DATABASE_URL = "postgresql+asyncpg://production_user:strong_password@localhost:5432/production_menshen"
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import DeclarativeBase
+
+from app.core.config import get_settings
+
+settings = get_settings()
 
 
-# Асинхронный движок
-engine = create_async_engine(DATABASE_URL, echo=True, future=True)
+class Base(DeclarativeBase):
+    """Базовый класс всех ORM-моделей приложения."""
 
-# Асинхронная сессия
-async_session_maker = async_sessionmaker(
-    bind=engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autoflush=False,
-    autocommit=False
+
+engine = create_async_engine(
+    url=settings.database.async_url,
+    echo=settings.database.echo,
 )
 
-# Dependency для FastAPI
-async def get_db():
+
+async_session_maker = async_sessionmaker(
+    bind=engine,
+    expire_on_commit=False,
+    autoflush=False,
+)
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
+    """Предоставляет асинхронную сессию базы данных."""
+
     async with async_session_maker() as session:
         yield session
-
-# Базовый класс моделей
-Base = declarative_base()
