@@ -63,6 +63,11 @@ class LoggingSettings(BaseModel):
     access_retention_days: int = Field(default=14, ge=1)
     audit_retention_days: int = Field(default=180, ge=1)
 
+    # HTTP logging
+    access_enabled: bool = True
+    slow_request_ms: int = Field(default=500, ge=1)
+    log_static_files: bool = False
+
     # Сжатие архивов
     compression_enabled: bool = True
 

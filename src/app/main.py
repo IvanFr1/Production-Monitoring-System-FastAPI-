@@ -18,6 +18,7 @@ from app.core.logging import (
 )
 from app.database import engine
 from app.middlewares.auth_middleware import AuthMiddleware
+from app.middlewares.logging_middleware import LoggingMiddleware
 from app.views import (
     dashboard_views,
     debug_views,
@@ -49,6 +50,7 @@ middleware = [
         SessionMiddleware,
         secret_key=settings.auth.secret_key.get_secret_value(),
     ),
+    Middleware(LoggingMiddleware),
     Middleware(AuthMiddleware),
 ]
 
