@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
 
     # Monitoring
+    monitoring_enabled: bool = False
     tpa_poll_interval: float = Field(default=0.02, gt=0)
     loader_poll_interval: float = Field(default=5.0, gt=0)
     dashboard_update_interval: float = Field(default=1.0, gt=0)
