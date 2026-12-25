@@ -1,214 +1,359 @@
-import os
-from app.utils.permissions import require_roles
-from fastapi import APIRouter, Request, Form, Depends, HTTPException
-from fastapi.responses import RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete
-from app.database import get_db
-from app.models.users import User
-from fastapi.templating import Jinja2Templates
-from passlib.hash import bcrypt
+from pathlib import Path
+from typing import Annotated
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.dependencies import DBSession
+from app.models.users import User
+from app.services.auth_service import authenticate_user
+from app.utils.permissions import require_roles
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-DEVELOPER_USERNAME = os.getenv("DEVELOPER_USERNAME")
-DEVELOPER_PASSWORD = os.getenv("DEVELOPER_PASSWORD")
+ALLOWED_ROLES = {"guest", "shift_leader", "admin"}
 
 
-# ---------------------------
-# Хеширование пароля
-# ---------------------------
-def hash_password(password: str) -> str:
-    return bcrypt.hash(password)
+# ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
+
+async def get_user_or_404(
+    user_id: int,
+    db: DBSession,
+) -> User:
+    """Возвращает пользователя по ID или вызывает ошибку 404."""
+
+    user = await db.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Пользователь не найден",
+        )
+
+    return user
 
 
+def validate_user_data(username: str, role: str) -> str | None:
+    """Проверяет корректность имени пользователя и роли."""
 
-# ---------------------------
-# Форма входа
-# ---------------------------
+    if not username:
+        return "Имя пользователя не может быть пустым"
+
+    if len(username) > 50:
+        return "Имя пользователя не должно превышать 50 символов"
+
+    if role not in ALLOWED_ROLES:
+        return "Недопустимая роль пользователя"
+
+    return None
+
+
+# ---------- АВТОРИЗАЦИЯ ----------
+
 @router.get("/login/")
 async def login_form(request: Request):
+    """Отображает форму авторизации."""
+
     return templates.TemplateResponse(
-        "users/login.html",
-        {"request": request}
+        request=request,
+        name="users/login.html",
     )
+
 
 @router.post("/login/")
 async def login_user(
     request: Request,
-    username: str = Form(...),
-    password: str = Form(...),
-    db: AsyncSession = Depends(get_db)
+    username: Annotated[str, Form()],
+    password: Annotated[str, Form()],
+    db: DBSession,
 ):
-    username = username.strip()
-    password = password.strip()
+    """Аутентифицирует пользователя и создаёт сессию."""
 
-    # 1️⃣ Проверяем разработчика из .env
-    if username == DEVELOPER_USERNAME and password == DEVELOPER_PASSWORD:
-        request.session["user"] = {"username": username, "role": "developer"}
-        return RedirectResponse("/users/list/", status_code=303)
+    user = await authenticate_user(
+        username=username.strip(),
+        password=password,
+        db=db,
+    )
 
-    # 2️⃣ Проверяем обычных пользователей
-    stmt = select(User).where(User.username == username)
-    result = await db.execute(stmt)
-    user = result.scalar_one_or_none()
+    if user is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="users/login.html",
+            context={
+                "error_message": "Неверный логин или пароль",
+            },
+            status_code=401,
+        )
 
-    if not user or not user.verify_password(password):
-        return templates.TemplateResponse("users/login.html", {
-            "request": request,
-            "error_message": "Неверный логин или пароль"
-        })
+    request.session.clear()
+    request.session["user"] = user
 
-    request.session["user"] = {"username": user.username, "role": user.role}
-    return RedirectResponse("/", status_code=303)
+    redirect_url = (
+        "/users/list/"
+        if user["role"] == "developer"
+        else "/"
+    )
 
-# ---------------------------
-# Выход
-# ---------------------------
+    return RedirectResponse(
+        url=redirect_url,
+        status_code=303,
+    )
+
+
+# ---------- ВЫХОД ИЗ СИСТЕМЫ ----------
+
 @router.get("/logout/")
 async def logout(request: Request):
-    request.session.pop("user", None)
-    return RedirectResponse("/users/login/", status_code=303)
+    """Завершает пользовательскую сессию."""
 
-# ---------------------------
-# Список пользователей (только разработчик)
-# ---------------------------
+    request.session.clear()
+
+    return RedirectResponse(
+        url="/users/login/",
+        status_code=303,
+    )
+
+
+# ---------- СПИСОК ПОЛЬЗОВАТЕЛЕЙ ----------
+
 @router.get("/list/")
 @require_roles("developer")
-async def list_users(request: Request, db: AsyncSession = Depends(get_db)):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
-    
-    result = await db.execute(select(User))
-    users = result.scalars().all()
-    return templates.TemplateResponse("users/list.html", {
-        "request": request,
-        "users": users
-    })
+async def list_users(
+    request: Request,
+    db: DBSession,
+):
+    """Отображает список пользователей."""
 
-# ---------------------------
-# Создание пользователя
-# ---------------------------
+    stmt = select(User).order_by(User.username)
+    result = await db.execute(stmt)
+    users = result.scalars().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name="users/list.html",
+        context={
+            "users": users,
+        },
+    )
+
+
+# ---------- СОЗДАНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 @router.get("/create/")
 @require_roles("developer")
 async def create_user_form(request: Request):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
-    return templates.TemplateResponse("users/create.html", {"request": request})
+    """Отображает форму создания пользователя."""
+
+    return templates.TemplateResponse(
+        request=request,
+        name="users/create.html",
+    )
+
 
 @router.post("/create/")
 @require_roles("developer")
 async def create_user(
     request: Request,
-    username: str = Form(...),
-    password: str = Form(...),
-    role: str = Form(...),
-    db: AsyncSession = Depends(get_db)
+    username: Annotated[str, Form()],
+    password: Annotated[str, Form()],
+    role: Annotated[str, Form()],
+    db: DBSession,
 ):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
-    
-    hashed = hash_password(password)
-    new_user = User(username=username, password_hash=hashed, role=role)
+    """Создаёт нового пользователя."""
+
+    username = username.strip()
+
+    error_message = validate_user_data(username, role)
+
+    if not error_message and not password.strip():
+        error_message = "Пароль не может быть пустым"
+
+    if error_message:
+        return templates.TemplateResponse(
+            request=request,
+            name="users/create.html",
+            context={
+                "error_message": error_message,
+                "username": username,
+                "role": role,
+            },
+            status_code=422,
+        )
+
+    new_user = User(
+        username=username,
+        password_hash=User.hash_password(password),
+        role=role,
+    )
+
     db.add(new_user)
+
     try:
         await db.commit()
-        await db.refresh(new_user)
-        return RedirectResponse("/users/list/", status_code=303)
-    except Exception as e:
-        await db.rollback()
-        return templates.TemplateResponse("users/create.html", {
-            "request": request,
-            "error_message": f"Ошибка: {str(e)}",
-            "username": username,
-            "role": role
-        })
 
-# ---------------------------
-# Обновление роли пользователя
-# ---------------------------
+    except IntegrityError:
+        await db.rollback()
+
+        return templates.TemplateResponse(
+            request=request,
+            name="users/create.html",
+            context={
+                "error_message": "Не удалось создать пользователя. "
+                                 "Проверьте уникальность логина.",
+                "username": username,
+                "role": role,
+            },
+            status_code=409,
+        )
+
+    return RedirectResponse(
+        url="/users/list/",
+        status_code=303,
+    )
+
+
+# ---------- РЕДАКТИРОВАНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 @router.get("/update_role/{user_id}/")
 @require_roles("developer")
 async def update_user_form(
-    user_id: int,
     request: Request,
-    db: AsyncSession = Depends(get_db)
+    user_id: int,
+    db: DBSession,
 ):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
+    """Отображает форму редактирования пользователя."""
 
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    user = await get_user_or_404(user_id, db)
 
     return templates.TemplateResponse(
-        "users/update_role.html",
-        {"request": request, "user": user}
+        request=request,
+        name="users/update_role.html",
+        context={
+            "user": user,
+        },
     )
+
 
 @router.post("/update_role/{user_id}/")
 @require_roles("developer")
 async def update_user(
     request: Request,
     user_id: int,
-    username: str = Form(...),
-    role: str = Form(...),
-    password: str = Form(""),
-    db: AsyncSession = Depends(get_db)
+    username: Annotated[str, Form()],
+    role: Annotated[str, Form()],
+    db: DBSession,
+    password: Annotated[str, Form()] = "",
 ):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
+    """Обновляет данные пользователя."""
 
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    user = await get_user_or_404(user_id, db)
 
-    user.username = username.strip() # type: ignore
-    user.role = role # type: ignore
+    username = username.strip()
 
-    # 🔐 Пароль меняем ТОЛЬКО если он введён
-    if password.strip():
-        user.password_hash = hash_password(password.strip()) # type: ignore
+    error_message = validate_user_data(username, role)
 
-    await db.commit()
-    return RedirectResponse("/users/list/", status_code=303)
+    if not error_message and password and not password.strip():
+        error_message = "Пароль не может состоять только из пробелов"
 
-# ---------------------------
-# Удаление пользователя
-# ---------------------------
+    form_data = {
+        "id": user_id,
+        "username": username,
+        "role": role,
+    }
+
+    if error_message:
+        return templates.TemplateResponse(
+            request=request,
+            name="users/update_role.html",
+            context={
+                "user": form_data,
+                "error_message": error_message,
+            },
+            status_code=422,
+        )
+
+    user.username = username
+    user.role = role
+
+    if password:
+        user.password_hash = User.hash_password(password)
+
+    try:
+        await db.commit()
+
+    except IntegrityError:
+        await db.rollback()
+
+        return templates.TemplateResponse(
+            request=request,
+            name="users/update_role.html",
+            context={
+                "user": form_data,
+                "error_message": "Не удалось обновить пользователя. "
+                                 "Проверьте уникальность логина.",
+            },
+            status_code=409,
+        )
+
+    return RedirectResponse(
+        url="/users/list/",
+        status_code=303,
+    )
+
+
+# ---------- УДАЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 @router.get("/delete/{user_id}/")
 @require_roles("developer")
-async def delete_user_form(user_id: int, request: Request, db: AsyncSession = Depends(get_db)):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
-    
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="Пользователь не найден")
-    
-    return templates.TemplateResponse("users/delete.html", {"request": request, "user": user})
+async def delete_user_form(
+    request: Request,
+    user_id: int,
+    db: DBSession,
+):
+    """Отображает форму подтверждения удаления пользователя."""
+
+    user = await get_user_or_404(user_id, db)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="users/delete.html",
+        context={
+            "user": user,
+        },
+    )
+
 
 @router.post("/delete/{user_id}/")
 @require_roles("developer")
 async def delete_user(
     request: Request,
     user_id: int,
-    db: AsyncSession = Depends(get_db)
+    db: DBSession,
 ):
-    if request.state.role != "developer":
-        raise HTTPException(status_code=403, detail="Нет прав")
-    
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="Пользователь не найден")
-    
-    await db.delete(user)
-    await db.commit()
-    return RedirectResponse("/users/list/", status_code=303)
+    """Удаляет пользователя."""
+
+    user = await get_user_or_404(user_id, db)
+
+    try:
+        await db.delete(user)
+        await db.commit()
+
+    except IntegrityError as exc:
+        await db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Невозможно удалить пользователя из-за связанных данных",
+        ) from exc
+
+    return RedirectResponse(
+        url="/users/list/",
+        status_code=303,
+    )

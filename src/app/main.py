@@ -1,37 +1,41 @@
-import os
-from dotenv import load_dotenv
 import asyncio
-from collections.abc import AsyncIterator
+import os
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-load_dotenv()
-
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.middleware import Middleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.middleware import Middleware
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.core.config import get_settings
 from app.middlewares.auth_middleware import AuthMiddleware
 from app.views import (
-    imm_views, mould_views, loader_views,
-    dashboard_views, users_view, debug_views
+    dashboard_views,
+    debug_views,
+    imm_views,
+    loader_views,
+    mould_views,
+    users_view,
 )
+
+settings = get_settings()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 middleware = [
-    # Сначала сессии
-    Middleware(SessionMiddleware, secret_key="SUPER_SECRET_KEY"),
-    # Потом наш middleware для авторизации
-    Middleware(AuthMiddleware)
+    Middleware(
+        SessionMiddleware,
+        secret_key=settings.auth.secret_key.get_secret_value(),
+    ),
+    Middleware(AuthMiddleware),
 ]
 
 # ---------- ЖИЗНЕННЫЙ ЦИКЛ ПРИЛОЖЕНИЯ ----------
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     async with asyncio.TaskGroup() as task_group:
         monitoring_task = task_group.create_task(
             dashboard_views.poll_all_imms_forever(),
@@ -45,7 +49,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             monitoring_task.cancel()
 
 app = FastAPI(
-    title="Production Overview",
+    title=settings.app_name,
+    debug=settings.debug,
     middleware=middleware,
     lifespan=lifespan,
 )

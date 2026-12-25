@@ -28,6 +28,14 @@ class DatabaseSettings(BaseModel):
         )
 
 
+class AuthSettings(BaseModel):
+    """Настройки авторизации и пользовательских сессий."""
+
+    secret_key: SecretStr = Field(min_length=32)
+    developer_username: str = Field(min_length=1)
+    developer_password: SecretStr = Field(min_length=1)
+
+
 class Settings(BaseSettings):
     """Настройки приложения."""
 
@@ -44,6 +52,9 @@ class Settings(BaseSettings):
 
     # Database
     database: DatabaseSettings
+
+    # Authentication
+    auth: AuthSettings
 
     # Monitoring
     tpa_poll_interval: float = Field(default=0.02, gt=0)
