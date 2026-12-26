@@ -4,6 +4,12 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import (
+    DBAPIError,
+    IntegrityError,
+    SQLAlchemyError,
+)
+from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.exceptions import AppError
@@ -28,7 +34,7 @@ HTTP_ERRORS: dict[int, tuple[str, str]] = {
 }
 
 
-# ---------- ФОРМИРОВАНИЕ ОТВЕТА ----------
+# ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
 
 
 def _build_error_response(
@@ -54,6 +60,20 @@ def _build_error_response(
     return JSONResponse(
         status_code=status_code,
         content={"error": error},
+    )
+
+
+def _get_sqlstate(exc: SQLAlchemyError) -> str | None:
+    """Извлекает код ошибки PostgreSQL из исключения SQLAlchemy."""
+
+    if not isinstance(exc, DBAPIError):
+        return None
+
+    original_error = exc.orig
+
+    return (
+        getattr(original_error, "sqlstate", None)
+        or getattr(original_error, "pgcode", None)
     )
 
 
@@ -146,6 +166,105 @@ async def validation_exception_handler(
     )
 
 
+# ---------- ОШИБКИ БАЗЫ ДАННЫХ ----------
+
+
+async def sqlalchemy_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Обрабатывает исключения SQLAlchemy."""
+
+    if not isinstance(exc, SQLAlchemyError):
+        raise exc
+
+    request_id = getattr(request.state, "request_id", None)
+    sqlstate = _get_sqlstate(exc)
+
+    status_code = 500
+    error_code = "database_error"
+    message = "Внутренняя ошибка базы данных"
+
+    # Нарушение уникальности
+    if isinstance(exc, IntegrityError) and sqlstate == "23505":
+        status_code = 409
+        error_code = "unique_violation"
+        message = "Запись с такими данными уже существует"
+
+    # Нарушение внешнего ключа
+    elif isinstance(exc, IntegrityError) and sqlstate == "23503":
+        status_code = 409
+        error_code = "foreign_key_violation"
+        message = "Операция невозможна из-за связанных данных"
+
+    # Таймаут получения подключения
+    elif isinstance(exc, SQLAlchemyTimeoutError):
+        status_code = 503
+        error_code = "database_timeout"
+        message = "Превышено время ожидания подключения к базе данных"
+
+    # Потеря соединения с PostgreSQL
+    elif isinstance(exc, DBAPIError) and (
+        exc.connection_invalidated
+        or (sqlstate is not None and sqlstate.startswith("08"))
+    ):
+        status_code = 503
+        error_code = "database_unavailable"
+        message = "База данных временно недоступна"
+
+    # Диагностическая информация
+    log_data = {
+        "error_code": error_code,
+        "exception_type": type(exc).__name__,
+        "sqlstate": sqlstate,
+        "status_code": status_code,
+        "request_id": request_id,
+        "path": request.url.path,
+    }
+
+    if status_code >= 500:
+        logger.error(
+            "database_exception",
+            **log_data,
+        )
+    else:
+        logger.warning(
+            "database_exception",
+            **log_data,
+        )
+
+    return _build_error_response(
+        request=request,
+        status_code=status_code,
+        error_code=error_code,
+        message=message,
+    )
+
+
+# ---------- НЕПРЕДВИДЕННЫЕ ИСКЛЮЧЕНИЯ ----------
+
+
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Обрабатывает непредвиденные исключения приложения."""
+
+    request_id = getattr(request.state, "request_id", None)
+
+    response = _build_error_response(
+        request=request,
+        status_code=500,
+        error_code="internal_server_error",
+        message="Внутренняя ошибка сервера",
+    )
+
+    if request_id is not None:
+        response.headers["X-Request-ID"] = request_id
+
+    return response
+
+
 # ---------- РЕГИСТРАЦИЯ ОБРАБОТЧИКОВ ----------
 
 
@@ -165,4 +284,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         RequestValidationError,
         validation_exception_handler,
+    )
+
+    app.add_exception_handler(
+        SQLAlchemyError,
+        sqlalchemy_exception_handler,
+    )
+
+    app.add_exception_handler(
+        Exception,
+        unhandled_exception_handler,
     )
