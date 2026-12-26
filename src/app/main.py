@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
+from app.core.exception_handlers import register_exception_handlers
 from app.core.logging import (
     configure_logging,
     get_logging_stats,
@@ -133,6 +134,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+# ---------- ОБРАБОТЧИКИ ИСКЛЮЧЕНИЙ ----------
+
+
+register_exception_handlers(app)
 
 # ---------- СТАТИЧЕСКИЕ ФАЙЛЫ ----------
 

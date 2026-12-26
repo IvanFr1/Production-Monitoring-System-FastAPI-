@@ -27,11 +27,14 @@ class LoggingMiddleware:
             await self.app(scope, receive, send)
             return
 
+        request_id = uuid4().hex
+
+        scope.setdefault("state", {})["request_id"] = request_id
+
         if not self.settings.access_enabled:
             await self.app(scope, receive, send)
             return
 
-        request_id = uuid4().hex
 
         method = scope["method"]
         path = scope["path"]
