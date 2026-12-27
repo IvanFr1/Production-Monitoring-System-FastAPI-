@@ -2,7 +2,9 @@ import time
 from uuid import uuid4
 
 import structlog
+from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from structlog.contextvars import bound_contextvars
 
 from app.core.config import get_settings
 
@@ -10,7 +12,7 @@ logger = structlog.get_logger("app.access")
 
 
 class LoggingMiddleware:
-    """Регистрирует HTTP-запросы и время их выполнения."""
+    """Регистрирует HTTP-запросы и управляет контекстом логирования."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -22,19 +24,15 @@ class LoggingMiddleware:
         receive: Receive,
         send: Send,
     ) -> None:
-        # Обрабатываем только HTTP-запросы
+        # Пропускаем WebSocket и lifespan
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
+        # Создаём уникальный идентификатор запроса
         request_id = uuid4().hex
 
         scope.setdefault("state", {})["request_id"] = request_id
-
-        if not self.settings.access_enabled:
-            await self.app(scope, receive, send)
-            return
-
 
         method = scope["method"]
         path = scope["path"]
@@ -42,6 +40,7 @@ class LoggingMiddleware:
         client = scope.get("client")
         client_ip = client[0] if client else None
 
+        # Получаем пользователя до обработки запроса
         session = scope.get("session", {})
         user = session.get("user") or {}
         username = user.get("username")
@@ -51,11 +50,6 @@ class LoggingMiddleware:
 
         start_time = time.perf_counter()
 
-        # Привязываем идентификатор к контексту запроса
-        tokens = structlog.contextvars.bind_contextvars(
-            request_id=request_id,
-        )
-
         async def send_wrapper(message: Message) -> None:
             """Перехватывает начало HTTP-ответа."""
 
@@ -64,58 +58,49 @@ class LoggingMiddleware:
             if message["type"] == "http.response.start":
                 status_code = message["status"]
 
-                headers = list(message.get("headers", []))
-
-                headers.append(
-                    (b"x-request-id", request_id.encode("ascii"))
-                )
-
-                message = {
-                    **message,
-                    "headers": headers,
-                }
+                headers = MutableHeaders(scope=message)
+                headers["X-Request-ID"] = request_id
 
             await send(message)
 
-        try:
-            await self.app(scope, receive, send_wrapper)
-
-        except Exception:
-            failed = True
-
-            logger.exception(
-                "http_request_exception",
-                method=method,
-                path=path,
-                client_ip=client_ip,
-                username=username,
-            )
-
-            raise
-
-        finally:
+        # Привязываем Request ID ко всем логам текущего запроса
+        with bound_contextvars(request_id=request_id):
             try:
-                duration_ms = round(
-                    (time.perf_counter() - start_time) * 1000,
-                    2,
+                await self.app(scope, receive, send_wrapper)
+
+            except Exception:
+                failed = True
+
+                logger.exception(
+                    "http_request_exception",
+                    method=method,
+                    path=path,
+                    client_ip=client_ip,
+                    username=username,
                 )
 
-                # Учитываем успешный вход пользователя
-                current_user = session.get("user") or {}
+                raise
 
-                username = current_user.get(
-                    "username",
-                    username,
-                )
-
-                is_static = path.startswith("/static/")
-
-                if (
-                    self.settings.log_static_files
-                    or not is_static
-                    or status_code >= 400
-                    or failed
+            finally:
+                if self._should_log_request(
+                    path=path,
+                    status_code=status_code,
+                    failed=failed,
                 ):
+                    duration_ms = round(
+                        (time.perf_counter() - start_time) * 1000,
+                        2,
+                    )
+
+                    # Учитываем вход и выход пользователя
+                    current_session = scope.get("session", {})
+                    current_user = current_session.get("user") or {}
+
+                    username = current_user.get(
+                        "username",
+                        username,
+                    )
+
                     self._log_request(
                         method=method,
                         path=path,
@@ -126,8 +111,21 @@ class LoggingMiddleware:
                         failed=failed,
                     )
 
-            finally:
-                structlog.contextvars.reset_contextvars(**tokens)
+    def _should_log_request(
+        self,
+        path: str,
+        status_code: int,
+        failed: bool,
+    ) -> bool:
+        """Определяет необходимость записи HTTP-запроса."""
+
+        if not self.settings.access_enabled:
+            return False
+
+        if failed or status_code >= 400:
+            return True
+
+        return self.settings.log_static_files or not path.startswith("/static/")
 
     def _log_request(
         self,
