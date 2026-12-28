@@ -22,7 +22,9 @@ from app.core.config import LoggingSettings, get_settings
 
 
 _listener: QueueListener | None = None
+
 _log_queue: Queue[logging.LogRecord] | None = None
+
 _queue_handler: "StructuredQueueHandler | None" = None
 
 
@@ -30,16 +32,55 @@ _queue_handler: "StructuredQueueHandler | None" = None
 
 
 class StructuredQueueHandler(QueueHandler):
-    """Передаёт структурированные события в фоновую очередь."""
+    """Передаёт структурированные события в очередь с резервированием."""
 
     def __init__(
         self,
         log_queue: Queue[logging.LogRecord],
+        priority_reserve: int = 0,
     ) -> None:
         super().__init__(log_queue)
 
+        if priority_reserve < 0:
+            raise ValueError(
+                "Резерв очереди не может быть отрицательным"
+            )
+
+        if log_queue.maxsize > 0 and priority_reserve >= log_queue.maxsize:
+            raise ValueError(
+                "Резерв должен быть меньше общей ёмкости очереди"
+            )
+
+        # Типизированная ссылка на очередь
+        self._log_queue: Queue[logging.LogRecord] = log_queue
+
+        # Резерв для приоритетных сообщений
+        self.priority_reserve = priority_reserve
+
+        # Основная ёмкость очереди
+        self.normal_capacity = (
+            log_queue.maxsize - priority_reserve
+            if log_queue.maxsize > 0
+            else 0
+        )
+
+        # Статистика потерянных сообщений
         self.dropped_count = 0
+        self.dropped_normal_count = 0
+        self.dropped_priority_count = 0
+
+        # Состояние обработчика
         self._accepting = True
+
+    @staticmethod
+    def _is_priority(record: logging.LogRecord) -> bool:
+        """Определяет приоритет события."""
+
+        return (
+            record.levelno >= logging.ERROR
+            or record.name == "app.audit"
+            or record.name.startswith("app.audit.")
+        )
 
     def prepare(
         self,
@@ -52,22 +93,60 @@ class StructuredQueueHandler(QueueHandler):
         if isinstance(record.msg, dict):
             prepared.msg = record.msg.copy()
 
+            # Сохраняем информацию об исключении до передачи
+            # записи в фоновый поток
             if prepared.msg.get("exc_info") is True:
                 prepared.msg["exc_info"] = sys.exc_info()
 
         return prepared
 
-    def enqueue(self, record: logging.LogRecord) -> None:
-        """Добавляет сообщение в очередь без блокировки."""
+    def _register_dropped_message(
+        self,
+        priority: bool,
+    ) -> None:
+        """Регистрирует потерю сообщения."""
 
-        if not self._accepting:
-            return
+        self.dropped_count += 1
+
+        if priority:
+            self.dropped_priority_count += 1
+        else:
+            self.dropped_normal_count += 1
+
+    def enqueue(
+        self,
+        record: logging.LogRecord,
+    ) -> None:
+        """Добавляет сообщение с учётом приоритетного резерва."""
+
+        self.acquire()
 
         try:
-            self.queue.put_nowait(record)
+            if not self._accepting:
+                return
 
-        except Full:
-            self.dropped_count += 1
+            priority = self._is_priority(record)
+
+            # Не позволяем обычным сообщениям занимать резерв
+            if (
+                not priority
+                and self.priority_reserve > 0
+                and self.normal_capacity > 0
+                and self._log_queue.qsize() >= self.normal_capacity
+            ):
+                self._register_dropped_message(priority=False)
+                return
+
+            try:
+                self._log_queue.put_nowait(record)
+
+            except Full:
+                self._register_dropped_message(
+                    priority=priority,
+                )
+
+        finally:
+            self.release()
 
     def stop_accepting(self) -> None:
         """Останавливает приём новых сообщений."""
@@ -81,7 +160,7 @@ class StructuredQueueHandler(QueueHandler):
             self.release()
 
 
-# ---------- ФИЛЬТРЫ ----------
+# ---------- ФИЛЬТРАЦИЯ СОБЫТИЙ ----------
 
 
 class ApplicationLogFilter(logging.Filter):
@@ -94,13 +173,16 @@ class ApplicationLogFilter(logging.Filter):
     )
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Определяет необходимость записи в общий журнал."""
+
         return not any(
-            record.name == name or record.name.startswith(f"{name}.")
+            record.name == name
+            or record.name.startswith(f"{name}.")
             for name in self.excluded_loggers
         )
 
 
-# ---------- АРХИВИРОВАНИЕ ----------
+# ---------- СЖАТИЕ АРХИВОВ ----------
 
 
 def _gzip_namer(default_name: str) -> str:
@@ -109,7 +191,10 @@ def _gzip_namer(default_name: str) -> str:
     return f"{default_name}.gz"
 
 
-def _gzip_rotator(source: str, destination: str) -> None:
+def _gzip_rotator(
+    source: str,
+    destination: str,
+) -> None:
     """Сжимает журнал и удаляет оригинал после архивирования."""
 
     source_path = Path(source)
@@ -118,6 +203,7 @@ def _gzip_rotator(source: str, destination: str) -> None:
     if not source_path.exists():
         return
 
+    # Создаём временный файл в директории назначения
     with tempfile.NamedTemporaryFile(
         dir=destination_path.parent,
         suffix=".tmp",
@@ -126,20 +212,32 @@ def _gzip_rotator(source: str, destination: str) -> None:
         temp_path = Path(temp_file.name)
 
     try:
+        # Сжимаем исходный журнал
         with (
             source_path.open("rb") as input_file,
-            gzip.open(temp_path, "wb", compresslevel=6) as output_file,
+            gzip.open(
+                temp_path,
+                "wb",
+                compresslevel=6,
+            ) as output_file,
         ):
-            shutil.copyfileobj(input_file, output_file)
+            shutil.copyfileobj(
+                input_file,
+                output_file,
+            )
 
+        # Заменяем архив только после успешного сжатия
         temp_path.replace(destination_path)
+
+        # Удаляем исходный журнал
         source_path.unlink()
 
     finally:
+        # Удаляем временный файл при возникновении ошибки
         temp_path.unlink(missing_ok=True)
 
 
-# ---------- ПРОЦЕССОРЫ ----------
+# ---------- ОБЩИЕ ПРОЦЕССОРЫ STRUCTLOG ----------
 
 
 def _get_shared_processors() -> list[Processor]:
@@ -160,7 +258,9 @@ def _get_shared_processors() -> list[Processor]:
 # ---------- НАСТРОЙКА STRUCTLOG ----------
 
 
-def _configure_structlog(processors: list[Processor]) -> None:
+def _configure_structlog(
+    processors: list[Processor],
+) -> None:
     """Настраивает интеграцию structlog со стандартным logging."""
 
     structlog.configure(
@@ -221,10 +321,12 @@ def _create_file_handler(
         delay=True,
     )
 
+    # Подключаем сжатие архивов
     if compression_enabled:
         handler.namer = _gzip_namer
         handler.rotator = _gzip_rotator
 
+    # Форматируем события в JSON
     formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=processors,
         processors=[
@@ -241,7 +343,7 @@ def _create_file_handler(
     return handler
 
 
-# ---------- СОЗДАНИЕ ФАЙЛОВЫХ ОБРАБОТЧИКОВ ----------
+# ---------- СОЗДАНИЕ ФАЙЛОВЫХ ЖУРНАЛОВ ----------
 
 
 def _create_file_handlers(
@@ -252,12 +354,13 @@ def _create_file_handlers(
 
     handlers: list[logging.Handler] = []
 
+    # Создаём директорию для хранения журналов
     settings.directory.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    # Общие события приложения
+    # Общий журнал приложения
     application_handler = _create_file_handler(
         filepath=settings.directory / "application.log",
         retention_days=settings.retention_days,
@@ -266,6 +369,7 @@ def _create_file_handlers(
     )
 
     application_handler.addFilter(ApplicationLogFilter())
+
     handlers.append(application_handler)
 
     # Специализированные журналы
@@ -283,11 +387,13 @@ def _create_file_handlers(
             compression_enabled=settings.compression_enabled,
         )
 
-        handler.addFilter(logging.Filter(f"app.{name}"))
+        handler.addFilter(
+            logging.Filter(f"app.{name}")
+        )
 
         handlers.append(handler)
 
-    # Ошибки всех компонентов приложения
+    # Журнал ошибок
     error_handler = _create_file_handler(
         filepath=settings.directory / "errors.log",
         retention_days=settings.error_retention_days,
@@ -308,15 +414,58 @@ def _create_file_handlers(
 def get_logging_stats() -> dict[str, int | bool]:
     """Возвращает текущее состояние очереди логирования."""
 
+    queue = _log_queue
+    handler = _queue_handler
+
     return {
         "enabled": _listener is not None,
-        "queue_size": _log_queue.qsize() if _log_queue is not None else 0,
-        "queue_capacity": (
-            _log_queue.maxsize if _log_queue is not None else 0
+
+        # Текущее количество сообщений
+        "queue_size": (
+            queue.qsize()
+            if queue is not None
+            else 0
         ),
+
+        # Основная ёмкость очереди
+        "queue_capacity": (
+            handler.normal_capacity
+            if handler is not None
+            else 0
+        ),
+
+        # Приоритетный резерв
+        "priority_reserve": (
+            handler.priority_reserve
+            if handler is not None
+            else 0
+        ),
+
+        # Полная ёмкость очереди
+        "total_queue_capacity": (
+            queue.maxsize
+            if queue is not None
+            else 0
+        ),
+
+        # Общее количество потерянных сообщений
         "dropped_messages": (
-            _queue_handler.dropped_count
-            if _queue_handler is not None
+            handler.dropped_count
+            if handler is not None
+            else 0
+        ),
+
+        # Потерянные обычные сообщения
+        "dropped_normal_messages": (
+            handler.dropped_normal_count
+            if handler is not None
+            else 0
+        ),
+
+        # Потерянные приоритетные сообщения
+        "dropped_priority_messages": (
+            handler.dropped_priority_count
+            if handler is not None
             else 0
         ),
     }
@@ -332,31 +481,39 @@ def shutdown_logging() -> None:
 
     logger = logging.getLogger("app")
 
+    # Останавливаем приём новых событий
     if _queue_handler is not None:
         _queue_handler.stop_accepting()
         logger.removeHandler(_queue_handler)
 
+    # Обрабатываем оставшиеся сообщения
     if _listener is not None:
         if _log_queue is not None:
             _log_queue.join()
 
+        # Останавливаем фоновый поток
         _listener.stop()
 
+        # Закрываем файловые и консольные обработчики
         for handler in _listener.handlers:
             handler.flush()
             handler.close()
 
+    # Закрываем обработчик очереди
     if _queue_handler is not None:
         _queue_handler.close()
 
+    # Освобождаем глобальные ссылки
     _listener = None
     _log_queue = None
     _queue_handler = None
 
+    # Удаляем оставшиеся обработчики
     for handler in logger.handlers[:]:
         logger.removeHandler(handler)
         handler.close()
 
+    # Предотвращаем резервный вывод после остановки
     logger.addHandler(logging.NullHandler())
 
 
@@ -377,17 +534,20 @@ def configure_logging() -> None:
 
     _configure_structlog(processors)
 
+    # Основной логгер приложения
     logger = logging.getLogger("app")
+
     logger.setLevel(settings.level)
     logger.propagate = False
 
+    # Удаляем предыдущие обработчики
     for handler in logger.handlers[:]:
         logger.removeHandler(handler)
         handler.close()
 
     handlers: list[logging.Handler] = []
 
-    # Консольный вывод
+    # Консольное логирование
     if settings.console_enabled:
         handlers.append(
             _create_console_handler(processors)
@@ -402,24 +562,30 @@ def configure_logging() -> None:
             )
         )
 
-    # Все способы вывода отключены
+    # Если все способы логирования отключены
     if not handlers:
         logger.addHandler(logging.NullHandler())
         return
 
-    # Создание очереди
-    _log_queue = Queue(maxsize=settings.queue_size)
+    # Создаём общую очередь с приоритетным резервом
+    _log_queue = Queue(
+        maxsize=settings.total_queue_size,
+    )
 
-    # Обработчик постановки сообщений в очередь
-    _queue_handler = StructuredQueueHandler(_log_queue)
+    # Создаём обработчик очереди
+    _queue_handler = StructuredQueueHandler(
+        log_queue=_log_queue,
+        priority_reserve=settings.priority_queue_reserve,
+    )
 
     logger.addHandler(_queue_handler)
 
-    # Фоновый обработчик сообщений
+    # Создаём фоновый обработчик сообщений
     _listener = QueueListener(
         _log_queue,
         *handlers,
         respect_handler_level=True,
     )
 
+    # Запускаем фоновый поток
     _listener.start()

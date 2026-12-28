@@ -53,6 +53,7 @@ module-root = "src"
 
 [dependency-groups]
 dev = [
+    "psutil>=7.2.2",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
