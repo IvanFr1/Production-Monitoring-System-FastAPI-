@@ -275,6 +275,7 @@ def test_prepare_original_message_unchanged(
 
     prepared = queue_handler.prepare(log_record)
 
+    assert isinstance(prepared.msg, dict)
     prepared.msg["imm_number"] = 25
 
     assert log_record.msg["imm_number"] == 9
@@ -300,6 +301,7 @@ def test_prepare_exception_info(
     except ValueError:
         prepared = queue_handler.prepare(log_record)
 
+    assert isinstance(prepared.msg, dict)
     exc_info = prepared.msg["exc_info"]
 
     assert isinstance(exc_info, tuple)
@@ -324,6 +326,7 @@ def test_prepare_without_exception(
 
     prepared = queue_handler.prepare(log_record)
 
+    assert isinstance(prepared.msg, dict)
     assert prepared.msg["exc_info"] is False
 
 

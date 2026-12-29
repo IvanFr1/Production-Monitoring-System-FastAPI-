@@ -193,7 +193,10 @@ async def poll_all_imms_forever() -> None:
                 active_ids = {imm.id for imm in imms}
 
                 # Останавливаем мониторинг удалённых ТПА
-                for imm_id in set(dashboard_state) - active_ids - {"_stats"}:
+                for imm_id in list(dashboard_state):
+                    if not isinstance(imm_id, int) or imm_id in active_ids:
+                        continue
+
                     task = tasks.pop(imm_id, None)
 
                     if task is not None:

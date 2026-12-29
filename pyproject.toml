@@ -47,6 +47,7 @@ module-root = "src"
 [dependency-groups]
 dev = [
     "psutil>=7.2.2",
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
@@ -80,3 +81,26 @@ precision = 2
 
 [tool.coverage.html]
 directory = "htmlcov"
+
+# ---------- PYRIGHT ----------
+
+[tool.pyright]
+include = ["src", "tests", "benchmarks", "scripts"]
+
+exclude = [
+    "**/__pycache__",
+    ".venv",
+    "dist",
+    "build",
+    "htmlcov",
+    "alembic/versions",
+]
+
+pythonVersion = "3.12"
+
+typeCheckingMode = "standard"
+
+venvPath = "."
+venv = ".venv"
+
+extraPaths = ["src"]
