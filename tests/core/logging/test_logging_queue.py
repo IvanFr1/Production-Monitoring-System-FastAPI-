@@ -6,7 +6,6 @@ import pytest
 
 from app.core.logging import StructuredQueueHandler
 
-
 # ---------- ФИКСТУРЫ ----------
 
 

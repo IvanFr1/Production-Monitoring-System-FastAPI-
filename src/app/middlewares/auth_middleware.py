@@ -1,7 +1,7 @@
 # app/middlewares/auth_middleware.py
 from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import RedirectResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
@@ -12,9 +12,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
         request.state.role = "guest"
 
         # публичные маршруты
-        if (
-            request.url.path.startswith("/users/login")
-            or request.url.path.startswith("/static")
+        if request.url.path.startswith("/users/login") or request.url.path.startswith(
+            "/static"
         ):
             return await call_next(request)
 

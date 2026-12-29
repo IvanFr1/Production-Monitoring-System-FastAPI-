@@ -1,14 +1,14 @@
 import os
-from app.utils.permissions import require_roles
-from fastapi import Request, Depends, Form, APIRouter, HTTPException
+
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
-from app.database import get_db
+from app.dependencies import DBSession
 from app.models.mould import Mould
-from fastapi.templating import Jinja2Templates
+from app.utils.permissions import require_roles
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -20,7 +20,7 @@ router = APIRouter()
 # -------------------------------
 @router.get("/mould/")
 @require_roles("shift_leader", "admin", "developer")
-async def mould_list(request: Request, db: AsyncSession = Depends(get_db)):
+async def mould_list(request: Request, db: DBSession):
     stmt = select(Mould)
 
     name = request.query_params.get("name")
@@ -56,9 +56,7 @@ async def mould_list(request: Request, db: AsyncSession = Depends(get_db)):
         row[0]
         for row in (
             await db.execute(
-                select(Mould.moldmaker)
-                .distinct()
-                .order_by(Mould.moldmaker)
+                select(Mould.moldmaker).distinct().order_by(Mould.moldmaker)
             )
         ).all()
     ]
@@ -66,8 +64,7 @@ async def mould_list(request: Request, db: AsyncSession = Depends(get_db)):
     total_count = (await db.execute(select(func.count(Mould.id)))).scalar_one()
     owner_stats = (
         await db.execute(
-            select(Mould.owner, func.count(Mould.id))
-            .group_by(Mould.owner)
+            select(Mould.owner, func.count(Mould.id)).group_by(Mould.owner)
         )
     ).all()
 
@@ -104,12 +101,11 @@ async def mould_create(
     manufacture_year: int = Form(...),
     nominal_cavities: int = Form(...),
     nominal_cycle_time: float = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     # Предварительная проверка уникальности номера
-    exists = await db.execute(
-        select(Mould.id).where(Mould.number == number)
-    )
+    exists = await db.execute(select(Mould.id).where(Mould.number == number))
     if exists.scalar_one_or_none():
         return templates.TemplateResponse(
             "mould/create.html",
@@ -123,7 +119,7 @@ async def mould_create(
                 "manufacture_year": manufacture_year,
                 "nominal_cavities": nominal_cavities,
                 "nominal_cycle_time": nominal_cycle_time,
-            }
+            },
         )
 
     new_mould = Mould(
@@ -147,7 +143,7 @@ async def mould_create(
             {
                 "request": request,
                 "error_message": "Прессформа с таким номером уже существует.",
-            }
+            },
         )
 
 
@@ -156,19 +152,14 @@ async def mould_create(
 # -------------------------------
 @router.get("/mould/{mould_id}/update/")
 @require_roles("admin", "developer")
-async def mould_update_form(
-    mould_id: int,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
-):
+async def mould_update_form(mould_id: int, request: Request, db: DBSession):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
     if not mould:
         raise HTTPException(status_code=404, detail="Прессформа не найдена")
 
     return templates.TemplateResponse(
-        "mould/update.html",
-        {"request": request, "mould": mould}
+        "mould/update.html", {"request": request, "mould": mould}
     )
 
 
@@ -184,7 +175,8 @@ async def mould_update(
     manufacture_year: int = Form(...),
     nominal_cavities: int = Form(...),
     nominal_cycle_time: float = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
@@ -193,10 +185,7 @@ async def mould_update(
 
     # Проверка уникальности номера (кроме текущей)
     exists = await db.execute(
-        select(Mould.id).where(
-            Mould.number == number,
-            Mould.id != mould_id
-        )
+        select(Mould.id).where(Mould.number == number, Mould.id != mould_id)
     )
     if exists.scalar_one_or_none():
         return templates.TemplateResponse(
@@ -205,16 +194,16 @@ async def mould_update(
                 "request": request,
                 "mould": mould,
                 "error_message": "Прессформа с таким номером уже существует.",
-            }
+            },
         )
 
-    mould.name = name # type: ignore
-    mould.number = number # type: ignore
-    mould.owner = owner # type: ignore 
-    mould.moldmaker = moldmaker # type: ignore
-    mould.manufacture_year = manufacture_year # type: ignore
-    mould.nominal_cavities = nominal_cavities # type: ignore
-    mould.nominal_cycle_time = nominal_cycle_time # type: ignore
+    mould.name = name  # type: ignore
+    mould.number = number  # type: ignore
+    mould.owner = owner  # type: ignore
+    mould.moldmaker = moldmaker  # type: ignore
+    mould.manufacture_year = manufacture_year  # type: ignore
+    mould.nominal_cavities = nominal_cavities  # type: ignore
+    mould.nominal_cycle_time = nominal_cycle_time  # type: ignore
 
     try:
         await db.commit()
@@ -227,7 +216,7 @@ async def mould_update(
                 "request": request,
                 "mould": mould,
                 "error_message": "Прессформа с таким номером уже существует.",
-            }
+            },
         )
 
 
@@ -236,29 +225,20 @@ async def mould_update(
 # -------------------------------
 @router.get("/mould/{mould_id}/delete/")
 @require_roles("admin", "developer")
-async def mould_delete_form(
-    mould_id: int,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
-):
+async def mould_delete_form(mould_id: int, request: Request, db: DBSession):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
     if not mould:
         raise HTTPException(status_code=404, detail="Прессформа не найдена")
 
     return templates.TemplateResponse(
-        "mould/delete.html",
-        {"request": request, "mould": mould}
+        "mould/delete.html", {"request": request, "mould": mould}
     )
 
 
 @router.post("/mould/{mould_id}/delete/")
 @require_roles("admin", "developer")
-async def mould_delete(
-    mould_id: int,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
-):
+async def mould_delete(mould_id: int, request: Request, db: DBSession):
     result = await db.execute(select(Mould).where(Mould.id == mould_id))
     mould = result.scalar_one_or_none()
     if not mould:

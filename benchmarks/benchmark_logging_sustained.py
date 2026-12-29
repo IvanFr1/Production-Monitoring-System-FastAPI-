@@ -16,7 +16,6 @@ from app.core.logging import (
     shutdown_logging,
 )
 
-
 # ---------- ПАРАМЕТРЫ ТЕСТИРОВАНИЯ ----------
 
 
@@ -72,10 +71,7 @@ def count_events(filepath: Path) -> int:
 def get_directory_size(directory: Path) -> float:
     """Возвращает общий размер журналов в МиБ."""
 
-    return sum(
-        file.stat().st_size
-        for file in directory.glob("*.log")
-    ) / 1024**2
+    return sum(file.stat().st_size for file in directory.glob("*.log")) / 1024**2
 
 
 # ---------- ДЛИТЕЛЬНАЯ НАГРУЗКА ----------
@@ -123,13 +119,9 @@ def run_sustained_benchmark(
         try:
             configure_logging()
 
-            monitoring_logger = structlog.get_logger(
-                "app.monitoring"
-            )
+            monitoring_logger = structlog.get_logger("app.monitoring")
 
-            audit_logger = structlog.get_logger(
-                "app.audit"
-            )
+            audit_logger = structlog.get_logger("app.audit")
 
             initial_memory = get_memory_mb(process)
             max_memory = initial_memory
@@ -140,9 +132,7 @@ def run_sustained_benchmark(
             next_report = start_time + REPORT_INTERVAL
 
             print("\n" + "=" * 70)
-            print(
-                f"НАГРУЗКА: {events_per_second:,} событий/сек"
-            )
+            print(f"НАГРУЗКА: {events_per_second:,} событий/сек")
             print(f"Продолжительность: {duration} сек")
             print(f"Всего событий: {total_messages:,}")
             print(f"Размер пакета: {batch_size}")
@@ -212,9 +202,7 @@ def run_sustained_benchmark(
                     sent += 1
 
                 # Поддерживаем заданную скорость отправки
-                target_time = (
-                    start_time + sent / events_per_second
-                )
+                target_time = start_time + sent / events_per_second
 
                 sleep_time = target_time - time.perf_counter()
 
@@ -247,11 +235,7 @@ def run_sustained_benchmark(
                 if now >= next_report:
                     elapsed = now - start_time
 
-                    cpu_usage = (
-                        (get_cpu_time(process) - initial_cpu)
-                        / elapsed
-                        * 100
-                    )
+                    cpu_usage = (get_cpu_time(process) - initial_cpu) / elapsed * 100
 
                     print(
                         f"{elapsed:6.1f} сек | "
@@ -281,17 +265,11 @@ def run_sustained_benchmark(
 
         # ---------- ПРОВЕРКА ЖУРНАЛОВ ----------
 
-        monitoring_count = count_events(
-            directory / "monitoring.log"
-        )
+        monitoring_count = count_events(directory / "monitoring.log")
 
-        audit_count = count_events(
-            directory / "audit.log"
-        )
+        audit_count = count_events(directory / "audit.log")
 
-        error_count = count_events(
-            directory / "errors.log"
-        )
+        error_count = count_events(directory / "errors.log")
 
         total_written = monitoring_count + audit_count
         priority_written = error_count + audit_count
@@ -304,17 +282,9 @@ def run_sustained_benchmark(
         shutdown_duration = finished - send_finished
         total_duration = finished - start_time
 
-        cpu_usage = (
-            (final_cpu - initial_cpu)
-            / total_duration
-            * 100
-        )
+        cpu_usage = (final_cpu - initial_cpu) / total_duration * 100
 
-        average_queue = (
-            queue_sum / samples
-            if samples
-            else 0
-        )
+        average_queue = queue_sum / samples if samples else 0
 
         directory_size = get_directory_size(directory)
 
@@ -376,15 +346,9 @@ def run_sustained_benchmark(
 
         assert total_lost == final_stats["dropped_messages"]
 
-        assert (
-            normal_lost
-            == final_stats["dropped_normal_messages"]
-        )
+        assert normal_lost == final_stats["dropped_normal_messages"]
 
-        assert (
-            priority_lost
-            == final_stats["dropped_priority_messages"]
-        )
+        assert priority_lost == final_stats["dropped_priority_messages"]
 
         print("Проверка счётчиков: OK")
         print("Проверка JSON: OK")

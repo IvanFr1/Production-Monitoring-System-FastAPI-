@@ -64,4 +64,3 @@ class DatabaseError(AppError):
     status_code = 503
     error_code = "database_unavailable"
     default_message = "База данных временно недоступна"
-    

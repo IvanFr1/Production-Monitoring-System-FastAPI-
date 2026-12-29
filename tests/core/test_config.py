@@ -287,9 +287,7 @@ def test_logging_defaults() -> None:
 def test_logging_valid_levels(level: str) -> None:
     """Проверяет допустимые уровни логирования."""
 
-    settings = LoggingSettings.model_validate(
-        {"level": level}
-    )
+    settings = LoggingSettings.model_validate({"level": level})
 
     assert settings.level == level
 
@@ -338,9 +336,7 @@ def test_logging_invalid_positive_fields(
 def test_logging_custom_directory() -> None:
     """Проверяет преобразование строки в объект Path."""
 
-    settings = LoggingSettings.model_validate(
-        {"directory": "/var/log/pms"}
-    )
+    settings = LoggingSettings.model_validate({"directory": "/var/log/pms"})
 
     assert isinstance(settings.directory, Path)
     assert settings.directory == Path("/var/log/pms")
@@ -464,9 +460,7 @@ def test_dotenv_loading(
     env_file = tmp_path / ".env"
 
     env_file.write_text(
-        "APP_NAME=Test PMS\n"
-        "DEBUG=true\n"
-        "LOGGING__LEVEL=WARNING\n",
+        "APP_NAME=Test PMS\nDEBUG=true\nLOGGING__LEVEL=WARNING\n",
         encoding="utf-8",
     )
 

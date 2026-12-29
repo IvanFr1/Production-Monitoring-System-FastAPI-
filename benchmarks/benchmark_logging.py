@@ -12,7 +12,6 @@ from app.core.logging import (
     shutdown_logging,
 )
 
-
 # ---------- ПАРАМЕТРЫ ТЕСТИРОВАНИЯ ----------
 
 
@@ -36,11 +35,7 @@ def read_events(filepath: Path) -> list[dict]:
         return []
 
     with filepath.open(encoding="utf-8") as file:
-        return [
-            json.loads(line)
-            for line in file
-            if line.strip()
-        ]
+        return [json.loads(line) for line in file if line.strip()]
 
 
 # ---------- НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ ----------
@@ -66,29 +61,19 @@ def run_benchmark() -> None:
         )
 
         total_messages = (
-            INFO_COUNT
-            + WARNING_COUNT
-            + ERROR_COUNT
-            + CRITICAL_COUNT
-            + AUDIT_COUNT
+            INFO_COUNT + WARNING_COUNT + ERROR_COUNT + CRITICAL_COUNT + AUDIT_COUNT
         )
 
         normal_messages = INFO_COUNT + WARNING_COUNT
 
-        priority_messages = (
-            ERROR_COUNT
-            + CRITICAL_COUNT
-            + AUDIT_COUNT
-        )
+        priority_messages = ERROR_COUNT + CRITICAL_COUNT + AUDIT_COUNT
 
         max_queue_size = 0
 
         def measure_queue() -> None:
             nonlocal max_queue_size
 
-            current_size = int(
-                get_logging_stats()["queue_size"]
-            )
+            current_size = int(get_logging_stats()["queue_size"])
 
             max_queue_size = max(
                 max_queue_size,
@@ -98,13 +83,9 @@ def run_benchmark() -> None:
         try:
             configure_logging()
 
-            monitoring_logger = structlog.get_logger(
-                "app.monitoring"
-            )
+            monitoring_logger = structlog.get_logger("app.monitoring")
 
-            audit_logger = structlog.get_logger(
-                "app.audit"
-            )
+            audit_logger = structlog.get_logger("app.audit")
 
             print("=" * 60)
             print("НАГРУЗОЧНОЕ ТЕСТИРОВАНИЕ ЛОГИРОВАНИЯ")
@@ -112,10 +93,7 @@ def run_benchmark() -> None:
 
             print(f"Основная очередь: {QUEUE_SIZE}")
             print(f"Приоритетный резерв: {PRIORITY_RESERVE}")
-            print(
-                f"Общая ёмкость: "
-                f"{QUEUE_SIZE + PRIORITY_RESERVE}"
-            )
+            print(f"Общая ёмкость: {QUEUE_SIZE + PRIORITY_RESERVE}")
 
             print("-" * 60)
 
@@ -201,55 +179,31 @@ def run_benchmark() -> None:
 
         # ---------- АНАЛИЗ ЖУРНАЛОВ ----------
 
-        monitoring_events = read_events(
-            directory / "monitoring.log"
-        )
+        monitoring_events = read_events(directory / "monitoring.log")
 
-        audit_events = read_events(
-            directory / "audit.log"
-        )
+        audit_events = read_events(directory / "audit.log")
 
-        error_events = read_events(
-            directory / "errors.log"
-        )
+        error_events = read_events(directory / "errors.log")
 
-        written_info = sum(
-            event["level"] == "info"
-            for event in monitoring_events
-        )
+        written_info = sum(event["level"] == "info" for event in monitoring_events)
 
         written_warning = sum(
-            event["level"] == "warning"
-            for event in monitoring_events
+            event["level"] == "warning" for event in monitoring_events
         )
 
-        written_error = sum(
-            event["level"] == "error"
-            for event in monitoring_events
-        )
+        written_error = sum(event["level"] == "error" for event in monitoring_events)
 
         written_critical = sum(
-            event["level"] == "critical"
-            for event in monitoring_events
+            event["level"] == "critical" for event in monitoring_events
         )
 
         written_audit = len(audit_events)
 
-        written_normal = (
-            written_info
-            + written_warning
-        )
+        written_normal = written_info + written_warning
 
-        written_priority = (
-            written_error
-            + written_critical
-            + written_audit
-        )
+        written_priority = written_error + written_critical + written_audit
 
-        total_written = (
-            written_normal
-            + written_priority
-        )
+        total_written = written_normal + written_priority
 
         lost_normal = normal_messages - written_normal
         lost_priority = priority_messages - written_priority
@@ -257,25 +211,16 @@ def run_benchmark() -> None:
 
         send_duration = send_finished - start_time
 
-        shutdown_duration = (
-            shutdown_finished - send_finished
-        )
+        shutdown_duration = shutdown_finished - send_finished
 
-        total_duration = (
-            shutdown_finished - start_time
-        )
+        total_duration = shutdown_finished - start_time
 
         # ---------- РЕЗУЛЬТАТЫ ----------
 
         print("\nРЕЗУЛЬТАТЫ ПО КАТЕГОРИЯМ")
         print("-" * 60)
 
-        print(
-            f"{'Категория':<15}"
-            f"{'Отправлено':>12}"
-            f"{'Записано':>12}"
-            f"{'Потеряно':>12}"
-        )
+        print(f"{'Категория':<15}{'Отправлено':>12}{'Записано':>12}{'Потеряно':>12}")
 
         results = [
             ("INFO", INFO_COUNT, written_info),
@@ -286,21 +231,11 @@ def run_benchmark() -> None:
         ]
 
         for name, sent, written in results:
-            print(
-                f"{name:<15}"
-                f"{sent:>12}"
-                f"{written:>12}"
-                f"{sent - written:>12}"
-            )
+            print(f"{name:<15}{sent:>12}{written:>12}{sent - written:>12}")
 
         print("-" * 60)
 
-        print(
-            f"{'ВСЕГО':<15}"
-            f"{total_messages:>12}"
-            f"{total_written:>12}"
-            f"{total_lost:>12}"
-        )
+        print(f"{'ВСЕГО':<15}{total_messages:>12}{total_written:>12}{total_lost:>12}")
 
         print("\nСТАТИСТИКА ОЧЕРЕДИ")
         print("-" * 60)
@@ -367,16 +302,11 @@ def run_benchmark() -> None:
 
             total_size += size
 
-            print(
-                f"{filepath.name:<25}"
-                f"{size / 1024:>10.2f} КБ"
-            )
+            print(f"{filepath.name:<25}{size / 1024:>10.2f} КБ")
 
         print("-" * 60)
 
-        print(
-            f"Общий размер: {total_size / 1024:.2f} КБ"
-        )
+        print(f"Общий размер: {total_size / 1024:.2f} КБ")
 
         print("\nПРОВЕРКА ЦЕЛОСТНОСТИ")
         print("-" * 60)
@@ -387,9 +317,7 @@ def run_benchmark() -> None:
 
         assert lost_priority == final_stats["dropped_priority_messages"]
 
-        assert len(error_events) == (
-            written_error + written_critical
-        )
+        assert len(error_events) == (written_error + written_critical)
 
         print("Счётчики потерь: OK")
         print("Журнал ошибок: OK")

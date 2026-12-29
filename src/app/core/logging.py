@@ -17,7 +17,6 @@ from structlog.types import Processor
 
 from app.core.config import LoggingSettings, get_settings
 
-
 # ---------- СОСТОЯНИЕ СИСТЕМЫ ЛОГИРОВАНИЯ ----------
 
 
@@ -42,14 +41,10 @@ class StructuredQueueHandler(QueueHandler):
         super().__init__(log_queue)
 
         if priority_reserve < 0:
-            raise ValueError(
-                "Резерв очереди не может быть отрицательным"
-            )
+            raise ValueError("Резерв очереди не может быть отрицательным")
 
         if log_queue.maxsize > 0 and priority_reserve >= log_queue.maxsize:
-            raise ValueError(
-                "Резерв должен быть меньше общей ёмкости очереди"
-            )
+            raise ValueError("Резерв должен быть меньше общей ёмкости очереди")
 
         # Типизированная ссылка на очередь
         self._log_queue: Queue[logging.LogRecord] = log_queue
@@ -59,9 +54,7 @@ class StructuredQueueHandler(QueueHandler):
 
         # Основная ёмкость очереди
         self.normal_capacity = (
-            log_queue.maxsize - priority_reserve
-            if log_queue.maxsize > 0
-            else 0
+            log_queue.maxsize - priority_reserve if log_queue.maxsize > 0 else 0
         )
 
         # Статистика потерянных сообщений
@@ -176,8 +169,7 @@ class ApplicationLogFilter(logging.Filter):
         """Определяет необходимость записи в общий журнал."""
 
         return not any(
-            record.name == name
-            or record.name.startswith(f"{name}.")
+            record.name == name or record.name.startswith(f"{name}.")
             for name in self.excluded_loggers
         )
 
@@ -387,9 +379,7 @@ def _create_file_handlers(
             compression_enabled=settings.compression_enabled,
         )
 
-        handler.addFilter(
-            logging.Filter(f"app.{name}")
-        )
+        handler.addFilter(logging.Filter(f"app.{name}"))
 
         handlers.append(handler)
 
@@ -419,54 +409,23 @@ def get_logging_stats() -> dict[str, int | bool]:
 
     return {
         "enabled": _listener is not None,
-
         # Текущее количество сообщений
-        "queue_size": (
-            queue.qsize()
-            if queue is not None
-            else 0
-        ),
-
+        "queue_size": (queue.qsize() if queue is not None else 0),
         # Основная ёмкость очереди
-        "queue_capacity": (
-            handler.normal_capacity
-            if handler is not None
-            else 0
-        ),
-
+        "queue_capacity": (handler.normal_capacity if handler is not None else 0),
         # Приоритетный резерв
-        "priority_reserve": (
-            handler.priority_reserve
-            if handler is not None
-            else 0
-        ),
-
+        "priority_reserve": (handler.priority_reserve if handler is not None else 0),
         # Полная ёмкость очереди
-        "total_queue_capacity": (
-            queue.maxsize
-            if queue is not None
-            else 0
-        ),
-
+        "total_queue_capacity": (queue.maxsize if queue is not None else 0),
         # Общее количество потерянных сообщений
-        "dropped_messages": (
-            handler.dropped_count
-            if handler is not None
-            else 0
-        ),
-
+        "dropped_messages": (handler.dropped_count if handler is not None else 0),
         # Потерянные обычные сообщения
         "dropped_normal_messages": (
-            handler.dropped_normal_count
-            if handler is not None
-            else 0
+            handler.dropped_normal_count if handler is not None else 0
         ),
-
         # Потерянные приоритетные сообщения
         "dropped_priority_messages": (
-            handler.dropped_priority_count
-            if handler is not None
-            else 0
+            handler.dropped_priority_count if handler is not None else 0
         ),
     }
 
@@ -549,9 +508,7 @@ def configure_logging() -> None:
 
     # Консольное логирование
     if settings.console_enabled:
-        handlers.append(
-            _create_console_handler(processors)
-        )
+        handlers.append(_create_console_handler(processors))
 
     # Файловое логирование
     if settings.file_enabled:

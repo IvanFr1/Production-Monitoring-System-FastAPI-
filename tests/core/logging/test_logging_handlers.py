@@ -15,7 +15,6 @@ from app.core.logging import (
     _get_shared_processors,
 )
 
-
 # ---------- ФИКСТУРЫ ----------
 
 
@@ -90,11 +89,7 @@ def read_events(filepath: Path) -> list[dict]:
         return []
 
     with filepath.open(encoding="utf-8") as file:
-        return [
-            json.loads(line)
-            for line in file
-            if line.strip()
-        ]
+        return [json.loads(line) for line in file if line.strip()]
 
 
 # ---------- СОЗДАНИЕ ОБРАБОТЧИКОВ ----------
@@ -114,8 +109,7 @@ def test_file_handlers_type(
     """Проверяет тип файловых обработчиков."""
 
     assert all(
-        isinstance(handler, TimedRotatingFileHandler)
-        for handler in file_handlers
+        isinstance(handler, TimedRotatingFileHandler) for handler in file_handlers
     )
 
 
@@ -268,10 +262,7 @@ def test_error_event_routing(
 
     directory = logging_settings.directory
 
-    filenames = {
-        file.name
-        for file in directory.glob("*.log")
-    }
+    filenames = {file.name for file in directory.glob("*.log")}
 
     assert filenames == {
         expected_file,
@@ -329,9 +320,7 @@ def test_json_event_structure(
 
     listener.handle(record)
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 1
 
@@ -385,15 +374,12 @@ def test_multiple_json_events(
 
         listener.handle(record)
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 100
 
     assert [event["event"] for event in events] == [
-        f"event_{index}"
-        for index in range(100)
+        f"event_{index}" for index in range(100)
     ]
 
 
@@ -410,9 +396,7 @@ def test_json_timestamp_utc(
 
     listener.handle(record)
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     timestamp = events[0]["timestamp"]
 
@@ -444,9 +428,7 @@ def test_exception_traceback(
 
     listener.handle(record)
 
-    events = read_events(
-        logging_settings.directory / "errors.log"
-    )
+    events = read_events(logging_settings.directory / "errors.log")
 
     assert len(events) == 1
 
@@ -467,9 +449,7 @@ def test_exception_traceback(
 def test_console_handler_created() -> None:
     """Проверяет создание консольного обработчика."""
 
-    handler = _create_console_handler(
-        _get_shared_processors()
-    )
+    handler = _create_console_handler(_get_shared_processors())
 
     try:
         assert isinstance(handler, logging.StreamHandler)
@@ -485,9 +465,7 @@ def test_console_output(
 ) -> None:
     """Проверяет вывод события в терминал."""
 
-    handler = _create_console_handler(
-        _get_shared_processors()
-    )
+    handler = _create_console_handler(_get_shared_processors())
 
     try:
         record = create_record(

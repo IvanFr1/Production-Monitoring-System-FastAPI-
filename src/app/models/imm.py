@@ -1,7 +1,9 @@
-from sqlalchemy.orm import relationship, validates
-from sqlalchemy import Column, Integer, String, Enum, ForeignKey
-from app.database import Base
 import datetime
+
+from sqlalchemy import Column, Enum, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship, validates
+
+from app.database import Base
 
 
 class IMM(Base):
@@ -12,7 +14,13 @@ class IMM(Base):
     name = Column(String(50), nullable=False, index=True)
 
     type_imm = Column(
-        Enum('Гидравлическая', 'Электрическая', 'Гибрид', name='type_imm_enum', create_type=True),
+        Enum(
+            "Гидравлическая",
+            "Электрическая",
+            "Гибрид",
+            name="type_imm_enum",
+            create_type=True,
+        ),
         nullable=False,
         index=True,
     )
@@ -26,33 +34,32 @@ class IMM(Base):
 
     # ---- Связи с Loader (one-to-many) ----
     loaders = relationship(
-        'Loader',
-        back_populates='imm',
-        cascade='all, delete-orphan',
-        single_parent=True
+        "Loader", back_populates="imm", cascade="all, delete-orphan", single_parent=True
     )
 
     # ---- Связь с Mould ----
-    mould_id = Column(Integer, ForeignKey('mould.id'), nullable=True, unique=True)
-    mould = relationship('Mould', back_populates='imm', uselist=False)
+    mould_id = Column(Integer, ForeignKey("mould.id"), nullable=True, unique=True)
+    mould = relationship("Mould", back_populates="imm", uselist=False)
 
     # =======================
     # Валидация полей
     # =======================
-    @validates('manufacture_year_imm')
+    @validates("manufacture_year_imm")
     def validate_year(self, key, year):
         current_year = datetime.datetime.now().year
         if year < 1950 or year > current_year:
-            raise ValueError(f"Год производства должен быть между 1950 и {current_year}")
+            raise ValueError(
+                f"Год производства должен быть между 1950 и {current_year}"
+            )
         return year
 
-    @validates('tonnage_imm')
+    @validates("tonnage_imm")
     def validate_tonnage(self, key, tonnage):
         if tonnage <= 0:
             raise ValueError("Тоннаж должен быть больше 0")
         return tonnage
 
-    @validates('number_imm')
+    @validates("number_imm")
     def validate_number(self, key, number):
         if number < 1:
             raise ValueError("Номер ТПА должен быть >= 1")

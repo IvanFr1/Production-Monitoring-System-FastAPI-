@@ -325,10 +325,7 @@ def test_request_context(
 
     assert response.status_code == 200
 
-    assert (
-        response.json()["request_id"]
-        == response.headers["x-request-id"]
-    )
+    assert response.json()["request_id"] == response.headers["x-request-id"]
 
 
 @pytest.mark.asyncio
@@ -458,12 +455,11 @@ async def test_concurrent_requests_context_isolation() -> None:
         await middleware(scope, AsyncMock(), AsyncMock())
 
     async with asyncio.timeout(5):
-        await asyncio.gather(
-            *(make_request() for _ in range(100))
-        )
+        await asyncio.gather(*(make_request() for _ in range(100)))
 
     assert len(request_ids) == 100
     assert len(set(request_ids)) == 100
+
 
 # ---------- АВТОРИЗАЦИЯ ПОЛЬЗОВАТЕЛЯ ----------
 
@@ -513,6 +509,7 @@ async def test_login_username_logged(
     assert kwargs["username"] == "ivan"
     assert kwargs["status_code"] == 303
     assert kwargs["method"] == "POST"
+
 
 # ---------- ВЫХОД ПОЛЬЗОВАТЕЛЯ ----------
 
@@ -564,6 +561,7 @@ async def test_logout_username_logged(
     assert kwargs["username"] == "ivan"
     assert kwargs["status_code"] == 303
     assert kwargs["path"] == "/users/logout/"
+
 
 # ---------- ВОССТАНОВЛЕНИЕ КОНТЕКСТА ----------
 

@@ -71,9 +71,8 @@ def _get_sqlstate(exc: SQLAlchemyError) -> str | None:
 
     original_error = exc.orig
 
-    return (
-        getattr(original_error, "sqlstate", None)
-        or getattr(original_error, "pgcode", None)
+    return getattr(original_error, "sqlstate", None) or getattr(
+        original_error, "pgcode", None
     )
 
 

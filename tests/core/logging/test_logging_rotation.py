@@ -13,7 +13,6 @@ from app.core.logging import (
     _gzip_rotator,
 )
 
-
 # ---------- ФОРМИРОВАНИЕ ИМЕНИ АРХИВА ----------
 
 
@@ -66,11 +65,7 @@ def test_gzip_rotator_preserves_content(tmp_path: Path) -> None:
     source = tmp_path / "application.log"
     destination = tmp_path / "application.log.gz"
 
-    content = (
-        "Application started\n"
-        "Monitoring started\n"
-        "Application stopped\n"
-    )
+    content = "Application started\nMonitoring started\nApplication stopped\n"
 
     source.write_text(content, encoding="utf-8")
 
@@ -125,10 +120,7 @@ def test_gzip_rotator_large_file(tmp_path: Path) -> None:
     source = tmp_path / "monitoring.log"
     destination = tmp_path / "monitoring.log.gz"
 
-    content = (
-        "IMM 9 cycle completed, cycle_time=7.442\n"
-        * 50_000
-    )
+    content = "IMM 9 cycle completed, cycle_time=7.442\n" * 50_000
 
     source.write_text(content, encoding="utf-8")
 
@@ -162,20 +154,14 @@ def test_gzip_rotator_json_content(tmp_path: Path) -> None:
         },
     ]
 
-    content = "\n".join(
-        json.dumps(event, ensure_ascii=False)
-        for event in events
-    )
+    content = "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
 
     source.write_text(content, encoding="utf-8")
 
     _gzip_rotator(str(source), str(destination))
 
     with gzip.open(destination, "rt", encoding="utf-8") as archive:
-        restored_events = [
-            json.loads(line)
-            for line in archive
-        ]
+        restored_events = [json.loads(line) for line in archive]
 
     assert restored_events == events
 
@@ -401,10 +387,7 @@ def test_rotation_without_compression(tmp_path: Path) -> None:
         assert len(archives) == 1
         assert archives[0].suffix != ".gz"
 
-        assert (
-            archives[0].read_text(encoding="utf-8")
-            == "Application started"
-        )
+        assert archives[0].read_text(encoding="utf-8") == "Application started"
 
     finally:
         handler.close()

@@ -24,6 +24,7 @@ dashboard_state: dict[int | str, dict] = {}
 
 settings = get_settings()
 
+
 # ---------- ОПРОС ТПА ----------
 async def poll_tpa(
     client: httpx.AsyncClient,
@@ -125,7 +126,6 @@ async def monitor_imm(
 
             if previous_counter is not None:
                 if current_counter > previous_counter:
-
                     if previous_time is not None:
                         cycle_time = calculate_cycle_time(
                             previous_counter=previous_counter,
@@ -143,8 +143,7 @@ async def monitor_imm(
             previous_counter = current_counter
 
         working = (
-            previous_time is not None
-            and now - previous_time < settings.work_timeout
+            previous_time is not None and now - previous_time < settings.work_timeout
         )
 
         if not working:
@@ -161,14 +160,10 @@ async def monitor_imm(
 # ---------- ПОЛУЧЕНИЕ КОНФИГУРАЦИИ ТПА ----------
 async def load_imms() -> list[IMM]:
     async with async_session_maker() as db:
-        result = await db.execute(
-            select(IMM).options(
-                selectinload(IMM.mould)
-            )
-        )
+        result = await db.execute(select(IMM).options(selectinload(IMM.mould)))
 
         return list(result.scalars().all())
-    
+
 
 # ---------- СТАТИСТИКА ----------
 def recalc_stats():
@@ -191,14 +186,11 @@ async def poll_all_imms_forever() -> None:
     async with httpx.AsyncClient(
         timeout=settings.http_timeout,
     ) as client:
-
         try:
             while True:
                 imms = await load_imms()
 
-                active_ids = {
-                    imm.id for imm in imms
-                }
+                active_ids = {imm.id for imm in imms}
 
                 # Останавливаем мониторинг удалённых ТПА
                 for imm_id in set(dashboard_state) - active_ids - {"_stats"}:
@@ -234,11 +226,7 @@ async def poll_all_imms_forever() -> None:
                     }
 
                     # Проверяем параметры подключения
-                    new_config = (
-                        (ip, port)
-                        if ip and port is not None
-                        else None
-                    )
+                    new_config = (ip, port) if ip and port is not None else None
 
                     # Останавливаем задачу при изменении настроек
                     if imm_id in tasks and configs[imm_id] != new_config:
@@ -281,6 +269,7 @@ async def poll_all_imms_forever() -> None:
                 return_exceptions=True,
             )
 
+
 @router.get("/dashboard")
 @require_roles("guest", "shift_leader", "admin", "developer")
 async def dashboard(request: Request):
@@ -296,6 +285,7 @@ async def dashboard(request: Request):
         "dashboard/dashboard.html",
         {"request": request, "imms": imms},
     )
+
 
 # ---------- WEBSOCKET DASHBOARD ----------
 @router.websocket("/ws/dashboard")
@@ -314,4 +304,3 @@ async def ws_dashboard(ws: WebSocket) -> None:
 
     except (WebSocketDisconnect, OSError):
         return
-    

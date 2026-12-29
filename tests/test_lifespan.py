@@ -131,9 +131,7 @@ async def test_monitoring_disabled(
     async with main.lifespan(main.app):
         mock_monitoring.assert_not_called()
 
-        mock_logging.logger.info.assert_any_call(
-            "monitoring_disabled"
-        )
+        mock_logging.logger.info.assert_any_call("monitoring_disabled")
 
     mock_monitoring.assert_not_called()
 
@@ -218,9 +216,7 @@ async def test_monitoring_cancelled(
 
     assert cancelled.is_set()
 
-    mock_logging.logger.info.assert_any_call(
-        "monitoring_cancellation_requested"
-    )
+    mock_logging.logger.info.assert_any_call("monitoring_cancellation_requested")
 
 
 # ---------- ОСВОБОЖДЕНИЕ РЕСУРСОВ ----------
@@ -239,9 +235,7 @@ async def test_database_engine_disposed(
 
     mock_engine.dispose.assert_awaited_once()
 
-    mock_logging.logger.info.assert_any_call(
-        "database_engine_disposed"
-    )
+    mock_logging.logger.info.assert_any_call("database_engine_disposed")
 
 
 @pytest.mark.asyncio
@@ -290,17 +284,11 @@ async def test_shutdown_order(
 
     events: list[str] = []
 
-    mock_logging.configure.side_effect = (
-        lambda: events.append("logging_started")
-    )
+    mock_logging.configure.side_effect = lambda: events.append("logging_started")
 
-    mock_engine.dispose.side_effect = (
-        lambda: events.append("database_disposed")
-    )
+    mock_engine.dispose.side_effect = lambda: events.append("database_disposed")
 
-    mock_logging.shutdown.side_effect = (
-        lambda: events.append("logging_stopped")
-    )
+    mock_logging.shutdown.side_effect = lambda: events.append("logging_stopped")
 
     async with main.lifespan(main.app):
         events.append("application_running")
@@ -331,9 +319,7 @@ async def test_monitoring_failure(
         True,
     )
 
-    mock_monitoring.side_effect = RuntimeError(
-        "Monitoring failure"
-    )
+    mock_monitoring.side_effect = RuntimeError("Monitoring failure")
 
     with pytest.raises(ExceptionGroup) as exc_info:
         async with asyncio.timeout(5):
@@ -342,9 +328,7 @@ async def test_monitoring_failure(
 
     assert exc_info.value.subgroup(RuntimeError) is not None
 
-    mock_logging.logger.exception.assert_any_call(
-        "application_lifespan_error"
-    )
+    mock_logging.logger.exception.assert_any_call("application_lifespan_error")
 
     mock_engine.dispose.assert_awaited_once()
     mock_logging.shutdown.assert_called_once()
@@ -358,9 +342,7 @@ async def test_database_dispose_failure(
 ) -> None:
     """Проверяет обработку ошибки освобождения ресурсов БД."""
 
-    mock_engine.dispose.side_effect = RuntimeError(
-        "Database disposal failed"
-    )
+    mock_engine.dispose.side_effect = RuntimeError("Database disposal failed")
 
     with pytest.raises(
         RuntimeError,
@@ -369,9 +351,7 @@ async def test_database_dispose_failure(
         async with main.lifespan(main.app):
             pass
 
-    mock_logging.logger.exception.assert_any_call(
-        "application_shutdown_error"
-    )
+    mock_logging.logger.exception.assert_any_call("application_shutdown_error")
 
     mock_logging.shutdown.assert_called_once()
 

@@ -23,6 +23,7 @@ ALLOWED_ROLES = {"guest", "shift_leader", "admin"}
 
 # ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
 
+
 async def get_user_or_404(
     user_id: int,
     db: DBSession,
@@ -56,6 +57,7 @@ def validate_user_data(username: str, role: str) -> str | None:
 
 
 # ---------- АВТОРИЗАЦИЯ ----------
+
 
 @router.get("/login/")
 async def login_form(request: Request):
@@ -95,11 +97,7 @@ async def login_user(
     request.session.clear()
     request.session["user"] = user
 
-    redirect_url = (
-        "/users/list/"
-        if user["role"] == "developer"
-        else "/"
-    )
+    redirect_url = "/users/list/" if user["role"] == "developer" else "/"
 
     return RedirectResponse(
         url=redirect_url,
@@ -108,6 +106,7 @@ async def login_user(
 
 
 # ---------- ВЫХОД ИЗ СИСТЕМЫ ----------
+
 
 @router.get("/logout/")
 async def logout(request: Request):
@@ -122,6 +121,7 @@ async def logout(request: Request):
 
 
 # ---------- СПИСОК ПОЛЬЗОВАТЕЛЕЙ ----------
+
 
 @router.get("/list/")
 @require_roles("developer")
@@ -145,6 +145,7 @@ async def list_users(
 
 
 # ---------- СОЗДАНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 
 @router.get("/create/")
 @require_roles("developer")
@@ -206,7 +207,7 @@ async def create_user(
             name="users/create.html",
             context={
                 "error_message": "Не удалось создать пользователя. "
-                                 "Проверьте уникальность логина.",
+                "Проверьте уникальность логина.",
                 "username": username,
                 "role": role,
             },
@@ -220,6 +221,7 @@ async def create_user(
 
 
 # ---------- РЕДАКТИРОВАНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 
 @router.get("/update_role/{user_id}/")
 @require_roles("developer")
@@ -297,7 +299,7 @@ async def update_user(
             context={
                 "user": form_data,
                 "error_message": "Не удалось обновить пользователя. "
-                                 "Проверьте уникальность логина.",
+                "Проверьте уникальность логина.",
             },
             status_code=409,
         )
@@ -309,6 +311,7 @@ async def update_user(
 
 
 # ---------- УДАЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
 
 @router.get("/delete/{user_id}/")
 @require_roles("developer")

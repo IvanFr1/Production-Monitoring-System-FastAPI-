@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, String
-from app.database import Base
 from passlib.hash import bcrypt
+from sqlalchemy import Column, Integer, String
+
+from app.database import Base
+
 
 class User(Base):
     __tablename__ = "users"
@@ -8,7 +10,9 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(50), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
-    role = Column(String(50), nullable=False)  # "guest", "shift_leader", "admin", "developer"
+    role = Column(
+        String(50), nullable=False
+    )  # "guest", "shift_leader", "admin", "developer"
 
     def verify_password(self, password: str) -> bool:
         """Проверяет пароль пользователя"""

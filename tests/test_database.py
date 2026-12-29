@@ -28,19 +28,13 @@ def test_database_engine_driver() -> None:
 def test_database_engine_url() -> None:
     """Проверяет соответствие URL настройкам приложения."""
 
-    assert (
-        database.engine.url
-        == database.settings.database.async_url
-    )
+    assert database.engine.url == database.settings.database.async_url
 
 
 def test_database_engine_echo() -> None:
     """Проверяет настройку журналирования SQL-запросов."""
 
-    assert (
-        database.engine.echo
-        == database.settings.database.echo
-    )
+    assert database.engine.echo == database.settings.database.echo
 
 
 # ---------- БАЗОВЫЙ КЛАСС МОДЕЛЕЙ ----------
@@ -109,10 +103,7 @@ async def test_get_db_returns_session() -> None:
 async def test_get_db_yields_once() -> None:
     """Проверяет однократную передачу сессии."""
 
-    sessions = [
-        session
-        async for session in database.get_db()
-    ]
+    sessions = [session async for session in database.get_db()]
 
     assert len(sessions) == 1
 

@@ -15,7 +15,6 @@ from app.core.logging import (
     shutdown_logging,
 )
 
-
 # ---------- ФИКСТУРЫ ----------
 
 
@@ -89,11 +88,7 @@ def read_events(filepath: Path) -> list[dict]:
         return []
 
     with filepath.open(encoding="utf-8") as file:
-        return [
-            json.loads(line)
-            for line in file
-            if line.strip()
-        ]
+        return [json.loads(line) for line in file if line.strip()]
 
 
 # ---------- НАЧАЛЬНОЕ СОСТОЯНИЕ ----------
@@ -202,9 +197,7 @@ def test_logging_no_duplicate_messages(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 1
     assert events[0]["event"] == "application_started"
@@ -283,9 +276,7 @@ def test_logging_restart(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 2
 
@@ -338,9 +329,7 @@ def test_logging_file_only(
 
     captured = capsys.readouterr()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert "file_event" not in captured.out
     assert len(events) == 1
@@ -403,9 +392,7 @@ def test_logging_console_and_file(
 
     captured = capsys.readouterr()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert "combined_event" in captured.out
     assert len(events) == 1
@@ -462,14 +449,9 @@ def test_logging_level_filtering(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
-    assert [
-        event["event"]
-        for event in events
-    ] == expected_events
+    assert [event["event"] for event in events] == expected_events
 
 
 # ---------- СТРУКТУРИРОВАННЫЕ СОБЫТИЯ ----------
@@ -494,9 +476,7 @@ def test_structured_logging(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "monitoring.log"
-    )
+    events = read_events(logging_settings.directory / "monitoring.log")
 
     assert len(events) == 1
 
@@ -529,9 +509,7 @@ def test_bound_logger(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "monitoring.log"
-    )
+    events = read_events(logging_settings.directory / "monitoring.log")
 
     assert len(events) == 3
 
@@ -559,9 +537,7 @@ def test_logging_contextvars(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 1
     assert events[0]["request_id"] == "test-request-123"
@@ -590,13 +566,9 @@ def test_logging_exception_traceback(
 
     shutdown_logging()
 
-    errors = read_events(
-        logging_settings.directory / "errors.log"
-    )
+    errors = read_events(logging_settings.directory / "errors.log")
 
-    monitoring = read_events(
-        logging_settings.directory / "monitoring.log"
-    )
+    monitoring = read_events(logging_settings.directory / "monitoring.log")
 
     assert len(errors) == 1
     assert len(monitoring) == 1
@@ -667,16 +639,11 @@ def test_shutdown_flushes_all_messages(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "monitoring.log"
-    )
+    events = read_events(logging_settings.directory / "monitoring.log")
 
     assert len(events) == total_messages
 
-    assert [
-        event["counter"]
-        for event in events
-    ] == list(range(total_messages))
+    assert [event["counter"] for event in events] == list(range(total_messages))
 
 
 # ---------- СТАНДАРТНЫЙ PYTHON LOGGING ----------
@@ -695,9 +662,7 @@ def test_standard_python_logging(
 
     shutdown_logging()
 
-    events = read_events(
-        logging_settings.directory / "application.log"
-    )
+    events = read_events(logging_settings.directory / "application.log")
 
     assert len(events) == 1
     assert events[0]["event"] == "standard_logging_event"

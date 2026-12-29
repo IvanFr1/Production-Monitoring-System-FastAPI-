@@ -1,24 +1,26 @@
-import os
-from app.utils.permissions import require_roles
 import ipaddress
-from fastapi import Request, Depends, Form, APIRouter, HTTPException
+import os
+from datetime import datetime
+
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
-from datetime import datetime
-from app.database import get_db
+
+from app.dependencies import DBSession
 from app.models.imm import IMM
-from app.models.mould import Mould
 from app.models.loader import Loader
-from fastapi.templating import Jinja2Templates
+from app.models.mould import Mould
+from app.utils.permissions import require_roles
 
 CURRENT_YEAR = datetime.now().year
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 router = APIRouter()
+
 
 def validate_ip_address(ip_str: str) -> bool:
     """Проверяет корректность IP-адреса"""
@@ -27,6 +29,7 @@ def validate_ip_address(ip_str: str) -> bool:
         return True
     except ValueError:
         return False
+
 
 def parse_port(port_str: str | None) -> int | None:
     """Конвертирует строку в int, если есть, иначе возвращает None"""
@@ -40,7 +43,7 @@ def parse_port(port_str: str | None) -> int | None:
 # -------------------------------
 @router.get("/imm/")
 @require_roles("shift_leader", "admin", "developer")
-async def imm_list(request: Request, db: AsyncSession = Depends(get_db)):
+async def imm_list(request: Request, db: DBSession):
     query = select(IMM)
 
     # Фильтры
@@ -63,18 +66,30 @@ async def imm_list(request: Request, db: AsyncSession = Depends(get_db)):
     imms = result.scalars().all()
 
     # Уникальные значения для фильтров
-    tonnage_result = await db.execute(select(IMM.tonnage_imm).distinct().order_by(IMM.tonnage_imm))
+    tonnage_result = await db.execute(
+        select(IMM.tonnage_imm).distinct().order_by(IMM.tonnage_imm)
+    )
     tonnage_options = [t[0] for t in tonnage_result.all()]
 
-    year_result = await db.execute(select(IMM.manufacture_year_imm).distinct().order_by(IMM.manufacture_year_imm))
+    year_result = await db.execute(
+        select(IMM.manufacture_year_imm).distinct().order_by(IMM.manufacture_year_imm)
+    )
     year_options = [y[0] for y in year_result.all()]
 
     # Статистика
     total_count = (await db.execute(select(func.count(IMM.id)))).scalar_one()
-    type_stats = (await db.execute(select(IMM.type_imm, func.count(IMM.id)).group_by(IMM.type_imm))).all()
-    tonnage_stats = (await db.execute(
-        select(IMM.tonnage_imm, func.count(IMM.id)).group_by(IMM.tonnage_imm).order_by(IMM.tonnage_imm)
-    )).all()
+    type_stats = (
+        await db.execute(
+            select(IMM.type_imm, func.count(IMM.id)).group_by(IMM.type_imm)
+        )
+    ).all()
+    tonnage_stats = (
+        await db.execute(
+            select(IMM.tonnage_imm, func.count(IMM.id))
+            .group_by(IMM.tonnage_imm)
+            .order_by(IMM.tonnage_imm)
+        )
+    ).all()
 
     return templates.TemplateResponse(
         "imm/list.html",
@@ -108,7 +123,8 @@ async def imm_create(
     type_imm: str = Form(...),
     tonnage_imm: int = Form(...),
     manufacture_year_imm: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     # Валидация полей
     errors = []
@@ -130,7 +146,7 @@ async def imm_create(
                 "type_imm": type_imm,
                 "tonnage_imm": tonnage_imm,
                 "manufacture_year_imm": manufacture_year_imm,
-            }
+            },
         )
 
     new_imm = IMM(
@@ -157,9 +173,8 @@ async def imm_create(
                 "type_imm": type_imm,
                 "tonnage_imm": tonnage_imm,
                 "manufacture_year_imm": manufacture_year_imm,
-            }
+            },
         )
-
 
 
 # -------------------------------
@@ -167,12 +182,14 @@ async def imm_create(
 # -------------------------------
 @router.get("/imm/{imm_id}/update/")
 @require_roles("admin", "developer")
-async def imm_update_form(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+async def imm_update_form(imm_id: int, request: Request, db: DBSession):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
     if not imm:
         raise HTTPException(status_code=404, detail="ТПА не найден")
-    return templates.TemplateResponse("imm/update.html", {"request": request, "imm": imm})
+    return templates.TemplateResponse(
+        "imm/update.html", {"request": request, "imm": imm}
+    )
 
 
 @router.post("/imm/{imm_id}/update/")
@@ -185,7 +202,8 @@ async def imm_update(
     type_imm: str = Form(...),
     tonnage_imm: int = Form(...),
     manufacture_year_imm: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
@@ -208,7 +226,7 @@ async def imm_update(
                 "request": request,
                 "imm": imm,
                 "error_message": " ".join(errors),
-            }
+            },
         )
 
     imm.number_imm = number_imm  # type: ignore
@@ -224,7 +242,11 @@ async def imm_update(
         await db.rollback()
         return templates.TemplateResponse(
             "imm/update.html",
-            {"request": request, "imm": imm, "error_message": "ТПА с таким номером уже существует. Укажите другой номер."}
+            {
+                "request": request,
+                "imm": imm,
+                "error_message": "ТПА с таким номером уже существует. Укажите другой номер.",
+            },
         )
 
 
@@ -233,7 +255,7 @@ async def imm_update(
 # -------------------------------
 @router.get("/imm/install_molds")
 @require_roles("shift_leader", "admin", "developer")
-async def install_molds_list(request: Request, db: AsyncSession = Depends(get_db)):
+async def install_molds_list(request: Request, db: DBSession):
     result = await db.execute(
         select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc())
     )
@@ -242,7 +264,13 @@ async def install_molds_list(request: Request, db: AsyncSession = Depends(get_db
     moulds = result_moulds.scalars().all()
     return templates.TemplateResponse(
         "imm/install_molds.html",
-        {"request": request, "imms": imms, "moulds": moulds, "message": None, "error_message": None}
+        {
+            "request": request,
+            "imms": imms,
+            "moulds": moulds,
+            "message": None,
+            "error_message": None,
+        },
     )
 
 
@@ -252,7 +280,8 @@ async def set_mould(
     request: Request,
     imm_id: int,
     mould_id: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     result_imm = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result_imm.scalar_one_or_none()
@@ -267,49 +296,54 @@ async def set_mould(
     # Проверка: прессформа уже установлена на другом ТПА
     result_check = await db.execute(select(IMM).where(IMM.mould_id == mould_id))
     existing_imm = result_check.scalar_one_or_none()
-    if existing_imm and existing_imm.id != imm.id: # type: ignore
+    if existing_imm and existing_imm.id != imm.id:  # type: ignore
         # Получаем все ТПА и прессформы для повторного рендера страницы
-        result_all_imms = await db.execute(select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc()))
+        result_all_imms = await db.execute(
+            select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc())
+        )
         imms = result_all_imms.scalars().all()
         result_moulds = await db.execute(select(Mould).order_by(Mould.name.asc()))
         moulds = result_moulds.scalars().all()
 
         # Всплывающее предупреждение об ошибке
-        return templates.TemplateResponse("imm/install_molds.html", {
-            "request": request,
-            "imms": imms,
-            "moulds": moulds,
-            "message": None,
-            "error_message": f"⚠️ Прессформа '{mould.name} {mould.number}' уже установлена на ТПА №'{existing_imm.number_imm} {existing_imm.name}' и не может быть установлена на другой ТПА."
-        })
+        return templates.TemplateResponse(
+            "imm/install_molds.html",
+            {
+                "request": request,
+                "imms": imms,
+                "moulds": moulds,
+                "message": None,
+                "error_message": f"⚠️ Прессформа '{mould.name} {mould.number}' уже установлена на ТПА №'{existing_imm.number_imm} {existing_imm.name}' и не может быть установлена на другой ТПА.",
+            },
+        )
 
     # Если прессформа свободна, устанавливаем её
     imm.mould_id = mould.id
     await db.commit()
 
     # Всплывающее уведомление об успешной установке
-    result_all_imms = await db.execute(select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc()))
+    result_all_imms = await db.execute(
+        select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc())
+    )
     imms = result_all_imms.scalars().all()
     result_moulds = await db.execute(select(Mould).order_by(Mould.name.asc()))
     moulds = result_moulds.scalars().all()
 
-    return templates.TemplateResponse("imm/install_molds.html", {
-        "request": request,
-        "imms": imms,
-        "moulds": moulds,
-        "message": f"✅ Прессформа '{mould.name} {mould.number}' успешно установлена на ТПА № {imm.number_imm} {imm.name}.",
-        "error_message": None
-    })
-
+    return templates.TemplateResponse(
+        "imm/install_molds.html",
+        {
+            "request": request,
+            "imms": imms,
+            "moulds": moulds,
+            "message": f"✅ Прессформа '{mould.name} {mould.number}' успешно установлена на ТПА № {imm.number_imm} {imm.name}.",
+            "error_message": None,
+        },
+    )
 
 
 @router.post("/imm/{imm_id}/remove_mould")
 @require_roles("shift_leader", "admin", "developer")
-async def remove_mould(
-    request: Request,
-    imm_id: int,
-    db: AsyncSession = Depends(get_db)
-):
+async def remove_mould(request: Request, imm_id: int, db: DBSession):
     result_imm = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result_imm.scalar_one_or_none()
     if not imm:
@@ -320,22 +354,27 @@ async def remove_mould(
     else:
         result_mould = await db.execute(select(Mould).where(Mould.id == imm.mould_id))
         mould = result_mould.scalar_one_or_none()
-        imm.mould_id = None # type: ignore
+        imm.mould_id = None  # type: ignore
         await db.commit()
-        message = f"🟡 Прессформа '{mould.name}' успешно снята с ТПА '{imm.name}'." # type: ignore
+        message = f"🟡 Прессформа '{mould.name}' успешно снята с ТПА '{imm.name}'."  # type: ignore
 
-    result_all_imms = await db.execute(select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc()))
+    result_all_imms = await db.execute(
+        select(IMM).options(selectinload(IMM.mould)).order_by(IMM.number_imm.asc())
+    )
     imms = result_all_imms.scalars().all()
     result_moulds = await db.execute(select(Mould).order_by(Mould.name.asc()))
     moulds = result_moulds.scalars().all()
 
-    return templates.TemplateResponse("imm/install_molds.html", {
-        "request": request,
-        "imms": imms,
-        "moulds": moulds,
-        "message": message,
-        "error_message": None
-    })
+    return templates.TemplateResponse(
+        "imm/install_molds.html",
+        {
+            "request": request,
+            "imms": imms,
+            "moulds": moulds,
+            "message": message,
+            "error_message": None,
+        },
+    )
 
 
 # -------------------------------
@@ -343,8 +382,10 @@ async def remove_mould(
 # -------------------------------
 @router.get("/imm/install_loaders")
 @require_roles("shift_leader", "admin", "developer")
-async def install_loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc()))
+async def install_loaders_list(request: Request, db: DBSession):
+    result = await db.execute(
+        select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc())
+    )
     imms = result.scalars().all()
 
     result_loaders = await db.execute(select(Loader).order_by(Loader.name.asc()))
@@ -352,7 +393,7 @@ async def install_loaders_list(request: Request, db: AsyncSession = Depends(get_
 
     return templates.TemplateResponse(
         "imm/install_loaders.html",
-        {"request": request, "imms": imms, "loaders": loaders}
+        {"request": request, "imms": imms, "loaders": loaders},
     )
 
 
@@ -365,16 +406,21 @@ async def install_loader(
     request: Request,
     imm_id: int,
     loader_id: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
-    result_imm = await db.execute(select(IMM).options(selectinload(IMM.loaders)).where(IMM.id == imm_id))
+    result_imm = await db.execute(
+        select(IMM).options(selectinload(IMM.loaders)).where(IMM.id == imm_id)
+    )
     imm = result_imm.scalar_one_or_none()
     if not imm:
         raise HTTPException(status_code=404, detail="ТПА не найден")
 
     # Проверка количества загрузчиков
     if len(imm.loaders) >= 3:
-        raise HTTPException(status_code=400, detail="На этом ТПА уже установлено 3 загрузчика!")
+        raise HTTPException(
+            status_code=400, detail="На этом ТПА уже установлено 3 загрузчика!"
+        )
 
     result_loader = await db.execute(select(Loader).where(Loader.id == loader_id))
     loader = result_loader.scalar_one_or_none()
@@ -382,8 +428,11 @@ async def install_loader(
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
 
     # Проверка, что загрузчик не прикреплён к другому ТПА
-    if loader.imm_id is not None and loader.imm_id != imm.id: # type: ignore
-        raise HTTPException(status_code=400, detail=f"Загрузчик '{loader.name}' уже установлен на другом ТПА.")
+    if loader.imm_id is not None and loader.imm_id != imm.id:  # type: ignore
+        raise HTTPException(
+            status_code=400,
+            detail=f"Загрузчик '{loader.name}' уже установлен на другом ТПА.",
+        )
 
     # Устанавливаем загрузчик
     loader.imm_id = imm.id
@@ -402,14 +451,15 @@ async def remove_loader(
     request: Request,
     imm_id: int,
     loader_id: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     result_loader = await db.execute(select(Loader).where(Loader.id == loader_id))
     loader = result_loader.scalar_one_or_none()
     if not loader:
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
 
-    loader.imm_id = None # type: ignore
+    loader.imm_id = None  # type: ignore
     await db.commit()
 
     # Редирект на страницу установки загрузчиков
@@ -421,12 +471,11 @@ async def remove_loader(
 # -------------------------------
 @router.get("/imm/install_address_port")
 @require_roles("admin", "developer")
-async def install_address_port_list(request: Request, db: AsyncSession = Depends(get_db)):
+async def install_address_port_list(request: Request, db: DBSession):
     result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
     imms = result.scalars().all()
     return templates.TemplateResponse(
-        "imm/install_address_port.html",
-        {"request": request, "imms": imms}
+        "imm/install_address_port.html", {"request": request, "imms": imms}
     )
 
 
@@ -437,7 +486,8 @@ async def set_address_port(
     imm_id: int,
     mould_ip_address: str = Form(...),
     mould_port: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     # Получаем все ТПА заранее
     result = await db.execute(select(IMM).order_by(IMM.number_imm.asc()))
@@ -450,8 +500,8 @@ async def set_address_port(
             {
                 "request": request,
                 "imms": imms,
-                "error_message": f"Некорректный IP-адрес: {mould_ip_address}"
-            }
+                "error_message": f"Некорректный IP-адрес: {mould_ip_address}",
+            },
         )
 
     # Текущий ТПА
@@ -461,12 +511,11 @@ async def set_address_port(
         raise HTTPException(status_code=404, detail="ТПА не найден")
 
     # Сохраняем данные
-    imm.mould_ip_address = mould_ip_address # type: ignore
-    imm.mould_port = mould_port # type: ignore
+    imm.mould_ip_address = mould_ip_address  # type: ignore
+    imm.mould_port = mould_port  # type: ignore
     await db.commit()
 
     return RedirectResponse("/imm/install_address_port", status_code=303)
-
 
 
 # -------------------------------
@@ -474,12 +523,13 @@ async def set_address_port(
 # -------------------------------
 @router.get("/imm/install_address_port_loader")
 @require_roles("admin", "developer")
-async def install_address_port_loader(request: Request, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc()))
+async def install_address_port_loader(request: Request, db: DBSession):
+    result = await db.execute(
+        select(IMM).options(selectinload(IMM.loaders)).order_by(IMM.number_imm.asc())
+    )
     imms = result.scalars().all()
     return templates.TemplateResponse(
-        "imm/install_address_port_loader.html",
-        {"request": request, "imms": imms}
+        "imm/install_address_port_loader.html", {"request": request, "imms": imms}
     )
 
 
@@ -494,7 +544,8 @@ async def set_address_port_loader(
     loader_port_1: str = Form(None),
     loader_ip_2: str = Form(None),
     loader_port_2: str = Form(None),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     # Получаем IMM с загрузчиками
     result = await db.execute(
@@ -520,7 +571,11 @@ async def set_address_port_loader(
             if ip and not validate_ip_address(ip):
                 return templates.TemplateResponse(
                     "imm/install_address_port_loader.html",
-                    {"request": request, "imms": [imm], "error_message": f"Некорректный IP: {ip}"}
+                    {
+                        "request": request,
+                        "imms": [imm],
+                        "error_message": f"Некорректный IP: {ip}",
+                    },
                 )
             if loader:
                 # Обновляем существующего загрузчика
@@ -532,10 +587,10 @@ async def set_address_port_loader(
                     imm_id=imm.id,
                     loader_ip_address=ip,
                     loader_port=port,
-                    name=f"Loader {i+1}",  # можно задать дефолтное имя
+                    name=f"Loader {i + 1}",  # можно задать дефолтное имя
                     type_loader="Гравиметрический",  # дефолтное значение, можно изменить
                     additive="Default",
-                    color="Default"
+                    color="Default",
                 )
                 db.add(new_loader)
         else:
@@ -552,17 +607,19 @@ async def set_address_port_loader(
 # -------------------------------
 @router.get("/imm/{imm_id}/delete/")
 @require_roles("admin", "developer")
-async def imm_delete_form(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+async def imm_delete_form(imm_id: int, request: Request, db: DBSession):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
     if not imm:
         raise HTTPException(status_code=404, detail="ТПА не найден")
 
-    return templates.TemplateResponse("imm/delete.html", {"request": request, "imm": imm})
+    return templates.TemplateResponse(
+        "imm/delete.html", {"request": request, "imm": imm}
+    )
 
 
 @router.post("/imm/{imm_id}/delete/")
-async def imm_delete(imm_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+async def imm_delete(imm_id: int, request: Request, db: DBSession):
     result = await db.execute(select(IMM).where(IMM.id == imm_id))
     imm = result.scalar_one_or_none()
     if not imm:

@@ -6,7 +6,6 @@ import pytest
 
 from app.core.logging import StructuredQueueHandler
 
-
 # ---------- ФИКСТУРЫ ----------
 
 
@@ -136,9 +135,7 @@ def test_normal_messages_cannot_use_reserve(
     """Проверяет защиту резерва от обычных сообщений."""
 
     for index in range(100):
-        queue_handler.handle(
-            create_record(message=f"event_{index}")
-        )
+        queue_handler.handle(create_record(message=f"event_{index}"))
 
     assert log_queue.qsize() == 7
 
@@ -164,9 +161,7 @@ def test_errors_can_use_reserve(
     assert log_queue.qsize() == 7
 
     for _ in range(3):
-        queue_handler.handle(
-            create_record(level=level)
-        )
+        queue_handler.handle(create_record(level=level))
 
     assert log_queue.full()
 
@@ -206,9 +201,7 @@ def test_priority_queue_overflow(
     """Проверяет переполнение очереди приоритетными событиями."""
 
     for _ in range(15):
-        queue_handler.handle(
-            create_record(level=logging.ERROR)
-        )
+        queue_handler.handle(create_record(level=logging.ERROR))
 
     assert log_queue.full()
 
@@ -224,14 +217,10 @@ def test_mixed_messages_overflow(
     """Проверяет раздельный учёт потерянных сообщений."""
 
     for _ in range(10):
-        queue_handler.handle(
-            create_record(level=logging.INFO)
-        )
+        queue_handler.handle(create_record(level=logging.INFO))
 
     for _ in range(5):
-        queue_handler.handle(
-            create_record(level=logging.ERROR)
-        )
+        queue_handler.handle(create_record(level=logging.ERROR))
 
     assert log_queue.qsize() == 10
 
@@ -241,8 +230,7 @@ def test_mixed_messages_overflow(
     assert queue_handler.dropped_count == 5
 
     assert queue_handler.dropped_count == (
-        queue_handler.dropped_normal_count
-        + queue_handler.dropped_priority_count
+        queue_handler.dropped_normal_count + queue_handler.dropped_priority_count
     )
 
 
@@ -256,9 +244,7 @@ def test_queue_recovery(
     """Проверяет восстановление приёма обычных сообщений."""
 
     for _ in range(10):
-        queue_handler.handle(
-            create_record(level=logging.ERROR)
-        )
+        queue_handler.handle(create_record(level=logging.ERROR))
 
     assert log_queue.full()
 
@@ -280,9 +266,7 @@ def test_queue_recovery(
     assert queue_handler.dropped_normal_count == 1
 
     # Приоритетное сообщение принимается
-    queue_handler.handle(
-        create_record(level=logging.CRITICAL)
-    )
+    queue_handler.handle(create_record(level=logging.CRITICAL))
 
     assert log_queue.qsize() == 8
     assert queue_handler.dropped_priority_count == 0
@@ -309,9 +293,7 @@ def test_zero_priority_reserve(
         assert handler.normal_capacity == 10
         assert handler.dropped_count == 0
 
-        handler.handle(
-            create_record(level=logging.ERROR)
-        )
+        handler.handle(create_record(level=logging.ERROR))
 
         assert handler.dropped_priority_count == 1
 
@@ -344,10 +326,7 @@ def test_priority_preserves_fifo(
             )
         )
 
-    received = [
-        log_queue.get_nowait().msg
-        for _ in events
-    ]
+    received = [log_queue.get_nowait().msg for _ in events]
 
     assert received == [
         "imm_started",

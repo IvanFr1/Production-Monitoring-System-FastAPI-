@@ -10,7 +10,6 @@ from app import database
 from app.database import get_db
 from app.dependencies import DBSession
 
-
 # ---------- ФИКСТУРЫ ----------
 
 

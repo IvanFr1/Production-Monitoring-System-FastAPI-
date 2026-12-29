@@ -1,16 +1,14 @@
 import os
-from app.utils.permissions import require_roles
-from fastapi import Request, Depends, Form, APIRouter, HTTPException
-from fastapi.responses import RedirectResponse
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
 
-from app.database import get_db
-from app.models.imm import IMM
-from app.models.loader import Loader
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from app.dependencies import DBSession
+from app.models.loader import Loader
+from app.utils.permissions import require_roles
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -22,14 +20,14 @@ router = APIRouter()
 # -------------------------------
 @router.get("/loaders/")
 @require_roles("shift_leader", "admin", "developer")
-async def loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
+async def loaders_list(request: Request, db: DBSession):
     query = select(Loader)
 
     # Фильтры
     name = request.query_params.get("name")
     type_loader = request.query_params.get("type_loader")
     additive = request.query_params.get("additive")
-    color = request.query_params.get('color')
+    color = request.query_params.get("color")
     color_percent = request.query_params.get("color_percent")
     additive_percent = request.query_params.get("additive_percent")
 
@@ -42,7 +40,7 @@ async def loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
     if color:
         query = query.where(Loader.color == str(color))
     if additive_percent:
-        query = query.where(Loader.color_percent == int(additive_percent))    
+        query = query.where(Loader.color_percent == int(additive_percent))
     if color_percent:
         query = query.where(Loader.color_percent == int(color_percent))
 
@@ -51,24 +49,44 @@ async def loaders_list(request: Request, db: AsyncSession = Depends(get_db)):
     loaders = result.scalars().all()
 
     # Уникальные значения для фильтров
-    type_result = await db.execute(select(Loader.type_loader).distinct().order_by(Loader.type_loader))
+    type_result = await db.execute(
+        select(Loader.type_loader).distinct().order_by(Loader.type_loader)
+    )
     type_options = [t[0] for t in type_result.all()]
 
-    additive_result = await db.execute(select(Loader.additive).distinct().order_by(Loader.additive))
+    additive_result = await db.execute(
+        select(Loader.additive).distinct().order_by(Loader.additive)
+    )
     additive_options = [y[0] for y in additive_result.all()]
 
-    color_result = await db.execute(select(Loader.color).distinct().order_by(Loader.color))
+    color_result = await db.execute(
+        select(Loader.color).distinct().order_by(Loader.color)
+    )
     color_options = [x[0] for x in color_result.all()]
 
     # Статистика
     total_count = (await db.execute(select(func.count(Loader.id)))).scalar_one()
-    type_stats = (await db.execute(select(Loader.type_loader, func.count(Loader.id)).group_by(Loader.type_loader))).all()
-    additive_stats = (await db.execute(
-        select(Loader.additive, func.count(Loader.id)).group_by(Loader.additive).order_by(Loader.additive)
-    )).all()
-    color_stats = (await db.execute(
-        select(Loader.color, func.count(Loader.id)).group_by(Loader.color).order_by(Loader.color)
-    )).all()
+    type_stats = (
+        await db.execute(
+            select(Loader.type_loader, func.count(Loader.id)).group_by(
+                Loader.type_loader
+            )
+        )
+    ).all()
+    additive_stats = (
+        await db.execute(
+            select(Loader.additive, func.count(Loader.id))
+            .group_by(Loader.additive)
+            .order_by(Loader.additive)
+        )
+    ).all()
+    color_stats = (
+        await db.execute(
+            select(Loader.color, func.count(Loader.id))
+            .group_by(Loader.color)
+            .order_by(Loader.color)
+        )
+    ).all()
 
     return templates.TemplateResponse(
         "loader/list.html",
@@ -105,7 +123,8 @@ async def imm_create(
     color: str = Form(...),
     additive_percent: int = Form(...),
     color_percent: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     new_loader = Loader(
         name=name,
@@ -133,7 +152,7 @@ async def imm_create(
                 "color": color,
                 "additive_percent": additive_percent,
                 "color_percent": color_percent,
-            }
+            },
         )
 
 
@@ -142,12 +161,14 @@ async def imm_create(
 # -------------------------------
 @router.get("/loaders/{id}/update/")
 @require_roles("admin", "developer")
-async def loader_update_form(id: int, request: Request, db: AsyncSession = Depends(get_db)):
+async def loader_update_form(id: int, request: Request, db: DBSession):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
     if not loader:
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
-    return templates.TemplateResponse("loader/update.html", {"request": request, "loader": loader})
+    return templates.TemplateResponse(
+        "loader/update.html", {"request": request, "loader": loader}
+    )
 
 
 @router.post("/loaders/{id}/update/")
@@ -161,7 +182,8 @@ async def imm_update(
     color: str = Form(...),
     additive_percent: int = Form(...),
     color_percent: int = Form(...),
-    db: AsyncSession = Depends(get_db)
+    *,
+    db: DBSession,
 ):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
@@ -182,7 +204,11 @@ async def imm_update(
         await db.rollback()
         return templates.TemplateResponse(
             "loader/update.html",
-            {"request": request, "loader": loader, "error_message": "Загрузчик с таким номером уже существует. Укажите другой номер."}
+            {
+                "request": request,
+                "loader": loader,
+                "error_message": "Загрузчик с таким номером уже существует. Укажите другой номер.",
+            },
         )
 
 
@@ -191,22 +217,20 @@ async def imm_update(
 # -------------------------------
 @router.get("/loaders/{id}/delete/")
 @require_roles("admin", "developer")
-async def loaders_delete_form(id: int, request: Request, db: AsyncSession = Depends(get_db)):
+async def loaders_delete_form(id: int, request: Request, db: DBSession):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
     if not loader:
         raise HTTPException(status_code=404, detail="Загрузчик не найден")
 
-    return templates.TemplateResponse("loaders/delete.html", {"request": request, "loader": loader})
+    return templates.TemplateResponse(
+        "loaders/delete.html", {"request": request, "loader": loader}
+    )
 
 
 @router.post("/loaders/{id}/delete/")
 @require_roles("admin", "developer")
-async def loader_delete(
-    id: int,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
-):
+async def loader_delete(id: int, request: Request, db: DBSession):
     result = await db.execute(select(Loader).where(Loader.id == id))
     loader = result.scalar_one_or_none()
     if not loader:
